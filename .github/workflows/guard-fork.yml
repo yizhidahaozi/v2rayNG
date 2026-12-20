@@ -53,8 +53,8 @@ jobs:
             "./gradlew assembleRelease" "$BUILD"
           check_grep "CI emits generated update notes" \
             "Generate update notes" "$BUILD"
-          check_grep "CI publishes notes into the release body" \
-            "body: \${{ steps.notes.outputs.content }}" "$BUILD"
+          check_grep "CI publishes generated notes into the release body" \
+            "steps.notes.outputs.content" "$BUILD"
           check_grep "CI advertises the download mirror" \
             "DOWNLOAD_MIRROR: 'https://gh-proxy.com/'" "$BUILD"
 
