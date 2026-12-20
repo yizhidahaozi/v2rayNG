@@ -147,7 +147,7 @@ androidComponents {
             val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier ?: "universal"
             output.outputFileName.set(output.versionName.map { versionName ->
-                "Wy代理_${versionName}${distributionSuffix}_${abi}.apk"
+                "WyProxy_${versionName}${distributionSuffix}_${abi}.apk"
             })
 
             val abiVersionCode = abiVersionCodes[abi] ?: return@forEach

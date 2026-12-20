@@ -131,17 +131,45 @@ jobs:
         name: universal-apk
         path: V2rayNG/app/build/outputs/apk/*/release/*universal*.apk
 
+    - name: Generate update notes
+      id: notes
+      run: |
+        PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+        {
+          echo "content<<EOF"
+          echo "## Wy代理 2.4.7 正式签名版"
+          echo
+          echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
+          echo "- 构建提交：\`${GITHUB_SHA::7}\`"
+          echo
+          echo "### 本次更新"
+          if [ -n "$PREV_TAG" ]; then
+            echo "对比 \`$PREV_TAG\` → 本次构建，包含以下提交："
+            echo
+            git log --pretty=format:'- %s (%h)' "$PREV_TAG"..HEAD | head -30
+            echo
+          else
+            echo "- 首次自动构建"
+          fi
+          echo
+          echo "### 下载与安装说明"
+          echo "- \`WyProxy_2.4.7_arm64-v8a.apk\`：绝大多数现代手机（含 OnePlus 8T），推荐"
+          echo "- \`_armeabi-v7a\`：老旧 32 位手机；\`_universal\`：全架构通用包（体积最大）"
+          echo "- \`_x86\` / \`_x86_64\`：模拟器或 x86 平板"
+          echo "- 带 \`-fdroid\` 后缀：F-Droid 分发版，包名不同，可与正式版共存"
+          echo
+          echo "### 局域网共享"
+          echo "设置 → 本地代理 → 允许来自局域网的连接，其他设备把 SOCKS5 代理指向 \`手机IP:10808\`。"
+          echo "仅在受信任的网络中开启。"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+
     - name: Publish release
       uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
         name: Wy代理 2.4.7 正式签名版
-        body: |
-          Wy代理 2.4.7 自动构建，正式签名版。
-
-          arm64-v8a 适用于绝大多数现代手机（含 OnePlus 8T）；
-          带 -fdroid 后缀的是 F-Droid 分发版，包名不同，可共存。
-          设置 → 本地代理 → 允许来自局域网的连接，即可把代理共享给同网段设备。
+        body: ${{ steps.notes.outputs.content }}
         files: |
           V2rayNG/app/build/outputs/apk/*/release/*.apk
         generate_release_notes: true
