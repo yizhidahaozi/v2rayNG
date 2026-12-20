@@ -135,11 +135,13 @@ jobs:
       uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
-        name: v2.4.7 Release (signed)
+        name: Wy代理 2.4.7 正式签名版
         body: |
-          Signed release build from master.
+          Wy代理 2.4.7 自动构建，正式签名版。
 
-          正式签名版。
+          arm64-v8a 适用于绝大多数现代手机（含 OnePlus 8T）；
+          带 -fdroid 后缀的是 F-Droid 分发版，包名不同，可共存。
+          设置 → 本地代理 → 允许来自局域网的连接，即可把代理共享给同网段设备。
         files: |
           V2rayNG/app/build/outputs/apk/*/release/*.apk
         generate_release_notes: true
