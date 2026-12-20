@@ -89,46 +89,57 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
-    - name: Build debug APK
+    - name: Decode Keystore
+      uses: timheuer/base64-to-file@v2.0.0
+      id: android_keystore
+      with:
+        fileName: "android_keystore.jks"
+        encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
+
+    - name: Build release APK
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
-        ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION"
+        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
+      if: ${{ success() }}
       with:
         name: arm64-v8a
-        path: V2rayNG/app/build/outputs/apk/*/debug/*arm64-v8a*.apk
+        path: V2rayNG/app/build/outputs/apk/*/release/*arm64-v8a*.apk
 
     - name: Upload armeabi-v7a APK
       uses: actions/upload-artifact@v7
+      if: ${{ success() }}
       with:
         name: armeabi-v7a
-        path: V2rayNG/app/build/outputs/apk/*/debug/*armeabi-v7a*.apk
+        path: V2rayNG/app/build/outputs/apk/*/release/*armeabi-v7a*.apk
 
     - name: Upload x86 APK
       uses: actions/upload-artifact@v7
+      if: ${{ success() }}
       with:
         name: x86-apk
-        path: V2rayNG/app/build/outputs/apk/*/debug/*x86*.apk
+        path: V2rayNG/app/build/outputs/apk/*/release/*x86*.apk
 
     - name: Upload universal APK
       uses: actions/upload-artifact@v7
+      if: ${{ success() }}
       with:
         name: universal-apk
-        path: V2rayNG/app/build/outputs/apk/*/debug/*universal*.apk
+        path: V2rayNG/app/build/outputs/apk/*/release/*universal*.apk
 
-    - name: Publish debug release
+    - name: Publish release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ inputs.release_tag || format('v2.4.7-debug-{0}', github.run_number) }}
-        name: v2.4.7 Debug (unsigned, for testing)
+        tag_name: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
+        name: v2.4.7 Release (signed)
         body: |
-          Automated debug build from master. APKs use the default Android debug key and are NOT the official signed release.
-          
-          自动 debug 构建，使用默认调试签名，非官方正式签名版。
+          Signed release build from master.
+
+          正式签名版。
         files: |
-          V2rayNG/app/build/outputs/apk/*/debug/*.apk
+          V2rayNG/app/build/outputs/apk/*/release/*.apk
         generate_release_notes: true
