@@ -13,6 +13,12 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.Language
 
 /**
+ * Language used for a fresh install before the user makes a choice in settings.
+ * New users see Simplified Chinese by default instead of following the system locale.
+ */
+internal val DEFAULT_LANGUAGE: Language = Language.CHINA
+
+/**
  * Keeps the legacy in-app language preference synchronized with Android's per-app locale APIs.
  */
 object AppLocaleManager {
@@ -79,7 +85,7 @@ object AppLocaleManager {
     }
 
     private fun storedLanguage(): Language = Language.fromCode(
-        MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE) ?: Language.AUTO.code
+        MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE) ?: DEFAULT_LANGUAGE.code
     )
 
     private fun syncLegacyPreference(languageTag: String?) {
