@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
+      RELEASE_TAG: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
+      DOWNLOAD_MIRROR: 'https://gh-proxy.com/'
 
     steps:
     - name: Checkout code
@@ -152,6 +154,11 @@ jobs:
             echo "- 首次自动构建"
           fi
           echo
+          echo "### 国内加速下载（推荐）"
+          echo "- arm64-v8a（绝大多数现代手机，含 OnePlus 8T）："
+          echo "  ${DOWNLOAD_MIRROR}https://github.com/yizhidahaozi/v2rayNG/releases/download/${RELEASE_TAG}/WyProxy_2.4.7_arm64-v8a.apk"
+          echo "- 其他架构把上面文件名里的 \`arm64-v8a\` 换成对应架构即可；镜像不可用时用本页下方的原始资产"
+          echo
           echo "### 下载与安装说明"
           echo "- \`WyProxy_2.4.7_arm64-v8a.apk\`：绝大多数现代手机（含 OnePlus 8T），推荐"
           echo "- \`_armeabi-v7a\`：老旧 32 位手机；\`_universal\`：全架构通用包（体积最大）"
@@ -167,7 +174,7 @@ jobs:
     - name: Publish release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
+        tag_name: ${{ env.RELEASE_TAG }}
         name: Wy代理 2.4.7 正式签名版
         body: ${{ steps.notes.outputs.content }}
         files: |

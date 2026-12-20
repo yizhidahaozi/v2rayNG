@@ -1,0 +1,73 @@
+name: Guard Fork Customizations
+
+# Fails when an upstream sync overwrites fork-only customizations.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify fork-only customizations survived upstream sync
+        run: |
+          set -u
+          fail=0
+          ok() { echo "OK  : $1"; }
+          bad() { echo "::error::$1 -- fork customization missing, likely overwritten by upstream"; fail=1; }
+          check_grep() {
+            if grep -qF -- "$2" "$3"; then ok "$1"; else bad "$1"; fi
+          }
+          check_absent() {
+            if grep -qF -- "$2" "$3"; then bad "$1"; else ok "$1"; fi
+          }
+
+          APP_CONFIG=V2rayNG/app/src/main/java/com/v2ray/ang/AppConfig.kt
+          UPDATE_MANAGER=V2rayNG/app/src/main/java/com/v2ray/ang/handler/UpdateCheckerManager.kt
+          GRADLE=V2rayNG/app/build.gradle.kts
+          BUILD=.github/workflows/build.yml
+
+          check_grep "In-app update API points at this fork" \
+            "https://api.github.com/repos/yizhidahaozi/v2rayNG/releases" "$APP_CONFIG"
+          check_absent "In-app update API no longer points at upstream" \
+            "https://api.github.com/repos/2dust/v2rayNG/releases" "$APP_CONFIG"
+          check_grep "Mainland-China download mirror configured" \
+            'const val APP_DOWNLOAD_MIRROR = "https://gh-proxy.com/"' "$APP_CONFIG"
+          check_grep "Update download goes through the mirror" \
+            "AppConfig.APP_DOWNLOAD_MIRROR + directUrl" "$UPDATE_MANAGER"
+          check_grep "Build-suffix tag parsing is fork-safe" \
+            "takeWhile { it.isDigit() }.toIntOrNull()" "$UPDATE_MANAGER"
+          check_grep "APK output prefix is WyProxy" \
+            '"WyProxy_${versionName}${distributionSuffix}_${abi}.apk"' "$GRADLE"
+          check_grep "CI builds the signed release variant" \
+            "./gradlew assembleRelease" "$BUILD"
+          check_grep "CI emits generated update notes" \
+            "Generate update notes" "$BUILD"
+          check_grep "CI publishes notes into the release body" \
+            "body: \${{ steps.notes.outputs.content }}" "$BUILD"
+          check_grep "CI advertises the download mirror" \
+            "DOWNLOAD_MIRROR: 'https://gh-proxy.com/'" "$BUILD"
+
+          # app_name is translatable=false but duplicated in every locale resource.
+          if grep -rh 'name="app_name"' V2rayNG/app/src/main/res/values*/strings.xml \
+              | grep -qF '>v2rayNG</string>'; then
+            bad "Every locale declares app_name as Wy代理"
+          else
+            ok "Every locale declares app_name as Wy代理"
+          fi
+
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::Fork customizations were overwritten. Restore them before merging upstream."
+            exit 1
+          fi
+          echo "All fork customizations intact."

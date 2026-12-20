@@ -80,8 +80,9 @@ object UpdateCheckerManager {
         val v2 = version2.split(".")
 
         for (i in 0 until maxOf(v1.size, v2.size)) {
-            val num1 = if (i < v1.size) v1[i].toInt() else 0
-            val num2 = if (i < v2.size) v2[i].toInt() else 0
+            // This fork's tags carry a build suffix (v2.4.7-7); keep only the leading digits.
+            val num1 = if (i < v1.size) v1[i].takeWhile { it.isDigit() }.toIntOrNull() ?: 0 else 0
+            val num2 = if (i < v2.size) v2[i].takeWhile { it.isDigit() }.toIntOrNull() ?: 0 else 0
             if (num1 != num2) return num1 - num2
         }
         return 0
@@ -100,7 +101,8 @@ object UpdateCheckerManager {
             assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
         }
 
-        return asset?.browserDownloadUrl
+        val directUrl = asset?.browserDownloadUrl
             ?: throw IllegalStateException("No compatible APK found")
+        return AppConfig.APP_DOWNLOAD_MIRROR + directUrl
     }
 }

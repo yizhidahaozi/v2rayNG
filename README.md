@@ -13,11 +13,16 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 ## Download / 下载
 
-Download the latest release here:
+本分支（Wy代理）的最新版本：
 
-在这里下载最新版本：
+[https://github.com/yizhidahaozi/v2rayNG/releases](https://github.com/yizhidahaozi/v2rayNG/releases)
 
-[https://github.com/2dust/v2rayNG/releases](https://github.com/2dust/v2rayNG/releases)
+**国内加速**：每个 Release 的说明里都有「国内加速下载」直链；也可以把任意资产直链前面加上
+`https://gh-proxy.com/`，例如：
+
+`https://gh-proxy.com/https://github.com/yizhidahaozi/v2rayNG/releases/download/<tag>/WyProxy_2.4.7_arm64-v8a.apk`
+
+推荐 `arm64-v8a`（绝大多数现代手机）。应用内「检查更新」的下载地址同样走该加速前缀。
 
 > [!TIP]
 > v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
