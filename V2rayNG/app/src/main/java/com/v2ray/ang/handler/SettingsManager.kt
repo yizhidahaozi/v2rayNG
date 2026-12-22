@@ -72,6 +72,16 @@ object SettingsManager {
                 updateInterval = 1440
             )
         )
+
+        // The built-in nodes are all Cloudflare WARP (same egress network, no country to pick),
+        // so on first launch enable auto-test + sort + cleanup so the fastest node rises to the top.
+        // Users can still toggle these off later; they are only set once.
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, true)
+        }
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_AUTO_SORT_AFTER_TEST, true)
+        }
     }
 
     /**

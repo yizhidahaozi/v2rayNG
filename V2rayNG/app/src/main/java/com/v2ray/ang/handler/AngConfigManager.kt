@@ -551,29 +551,36 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    captureUsageInfo
-                )
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
-            }
-            if (configText.isEmpty()) {
+            val candidateUrls = buildSubscriptionCandidateUrls(it.guid, url)
+            var configText = ""
+            for (candidateUrl in candidateUrls) {
+                configText = try {
+                    val httpPort = SettingsManager.getHttpPort()
+                    HttpUtil.getUrlContentWithUserAgent(
+                        UrlContentRequest(
+                            url = candidateUrl,
+                            userAgent = userAgent,
+                            requestHeaders = requestHeaders,
+                            timeout = 15000,
+                            httpPort = httpPort,
+                            proxyUsername = proxyUsername,
+                            proxyPassword = proxyPassword
+                        ),
+                        captureUsageInfo
+                    )
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
+                    ""
+                }
+                if (configText.isNotEmpty()) {
+                    LogUtil.i(AppConfig.TAG, "Subscription content fetched from $candidateUrl")
+                    break
+                }
+                // Retry without the user proxy (direct connection), then move to the next mirror.
                 configText = try {
                     HttpUtil.getUrlContentWithUserAgent(
                         UrlContentRequest(
-                            url = url,
+                            url = candidateUrl,
                             userAgent = userAgent,
                             requestHeaders = requestHeaders
                         ),
@@ -607,6 +614,31 @@ object AngConfigManager {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
             return SubscriptionUpdateResult(failureCount = 1)
         }
+    }
+
+    /**
+     * Builds the ordered list of fetch URLs for a subscription.
+     *
+     * The built-in subscription (identified by its stable GUID or the primary mirror URL) gets
+     * mirror fallbacks appended so a single unreachable mirror does not make the built-in nodes
+     * fail to load. Ordinary subscriptions keep their exact URL unchanged.
+     */
+    internal fun buildSubscriptionCandidateUrls(subId: String, url: String): List<String> {
+        val isBuiltin = subId == AppConfig.BUILTIN_SUBSCRIPTION_ID ||
+            url == AppConfig.BUILTIN_SUBSCRIPTION_URL
+        if (!isBuiltin) {
+            return listOf(url)
+        }
+        val rawUrl = AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_RAW_PATH
+        val candidates = mutableListOf<String>()
+        // Direct raw URL first, then each configured mirror, then the primary mirror URL as-is.
+        if (url != rawUrl) candidates.add(rawUrl)
+        AppConfig.APP_DOWNLOAD_MIRRORS.forEach { mirror ->
+            val mirrored = mirror + rawUrl
+            if (mirrored != url) candidates.add(mirrored)
+        }
+        if (url !in candidates) candidates.add(url)
+        return candidates
     }
 
     /**

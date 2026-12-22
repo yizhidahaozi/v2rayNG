@@ -634,5 +634,5 @@
     <string name="update_open_browser">Open in browser</string>
     <string name="update_apk_invalid">Update package verification failed (signature or package name mismatch)</string>
     <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
-    <string name="builtin_warp_node_format">Warp Node %1$s</string>
+    <string name="builtin_warp_node_format">Warp · Auto Egress %1$s</string>
 </resources>

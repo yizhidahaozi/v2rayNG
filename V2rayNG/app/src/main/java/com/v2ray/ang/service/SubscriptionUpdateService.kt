@@ -129,7 +129,22 @@ class SubscriptionUpdateService : Service() {
         )
 
         if (forcedUpdate || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, false)) {
-            AngConfigManager.updateConfigViaSub(sub)
+            val result = AngConfigManager.updateConfigViaSub(sub)
+            val isBuiltin = subId == AppConfig.BUILTIN_SUBSCRIPTION_ID ||
+                subItem.url == AppConfig.BUILTIN_SUBSCRIPTION_URL
+            // The built-in nodes are the fork's headline feature: retry once on first failure so a
+            // transient mirror hiccup doesn't leave the list empty on the very first launch.
+            if (isBuiltin && result.successCount == 0) {
+                LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: retrying built-in subscription once")
+                val retryResult = AngConfigManager.updateConfigViaSub(sub)
+                if (retryResult.successCount == 0) {
+                    showNotification(
+                        context = this,
+                        titleResId = R.string.title_pref_auto_update_subscription,
+                        content = getString(R.string.subscription_update_updating, subItem.remarks)
+                    )
+                }
+            }
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {

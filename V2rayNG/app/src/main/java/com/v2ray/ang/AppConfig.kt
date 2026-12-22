@@ -153,6 +153,9 @@ object AppConfig {
     /** Built-in subscription: 50 WireGuard nodes from yizhidahaozi/vless, refreshed daily upstream. */
     const val PREF_BUILTIN_SUBSCRIPTION_ADDED = "pref_builtin_subscription_added"
     const val BUILTIN_SUBSCRIPTION_ID = "builtin_vless_wg"
+    /** Raw GitHub URL of the built-in subscription, without any mirror prefix. */
+    const val BUILTIN_SUBSCRIPTION_RAW_PATH = "/yizhidahaozi/vless/main/sub/v2rayng-wg.txt"
+    /** Stored subscription URL uses the primary mirror; fallback mirrors are tried at fetch time. */
     const val BUILTIN_SUBSCRIPTION_URL =
         "https://gh-proxy.com/$GITHUB_RAW_URL/yizhidahaozi/vless/main/sub/v2rayng-wg.txt"
     const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="

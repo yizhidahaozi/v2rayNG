@@ -218,6 +218,28 @@ class SubscriptionIndexTest {
         assertTrue(imported.contains("\"remarks\":\"NiREvil-7\""))
     }
 
+    @Test
+    fun builtinSubscriptionFallsBackAcrossMirrors() {
+        val candidates = AngConfigManager.buildSubscriptionCandidateUrls(
+            AppConfig.BUILTIN_SUBSCRIPTION_ID,
+            AppConfig.BUILTIN_SUBSCRIPTION_URL
+        )
+        // Direct raw URL plus every configured mirror, with the stored URL kept somewhere in the list.
+        assertTrue(candidates.contains(AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_RAW_PATH))
+        AppConfig.APP_DOWNLOAD_MIRRORS.forEach { mirror ->
+            assertTrue(candidates.contains(mirror + AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_RAW_PATH))
+        }
+        assertTrue(candidates.contains(AppConfig.BUILTIN_SUBSCRIPTION_URL))
+        assertEquals(candidates.size, candidates.distinct().size)
+    }
+
+    @Test
+    fun ordinarySubscriptionKeepsExactUrlWithoutMirrors() {
+        val url = "https://example.com/sub"
+        val candidates = AngConfigManager.buildSubscriptionCandidateUrls("custom", url)
+        assertEquals(listOf(url), candidates)
+    }
+
     private fun storeGroup(key: String, subscriptionId: String) {
         mainValues[key] = """["p1","p2"]"""
         mainValues["SELECTED_SERVER"] = "p2"
