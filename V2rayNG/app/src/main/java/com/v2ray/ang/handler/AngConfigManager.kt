@@ -311,7 +311,7 @@ object AngConfigManager {
     }
 
     private fun applyBuiltinWarpRemarks(configs: List<ProfileItem>) {
-        if (!AngApplication.Companion::application.isInitialized) return
+        if (!AngApplication.isApplicationInitialized()) return
         val format = AngApplication.application.getString(R.string.builtin_warp_node_format)
         configs.forEach { config ->
             config.remarks = formatBuiltinWarpRemark(config.remarks, format) ?: config.remarks

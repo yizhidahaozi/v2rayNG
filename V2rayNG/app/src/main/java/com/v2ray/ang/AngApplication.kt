@@ -13,6 +13,8 @@ import com.v2ray.ang.ui.mobile.compose.ThemeManager
 class AngApplication : Application() {
     companion object {
         lateinit var application: AngApplication
+
+        fun isApplicationInitialized(): Boolean = ::application.isInitialized
     }
 
     /**
