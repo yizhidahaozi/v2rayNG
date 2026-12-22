@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import android.content.Context
 import android.graphics.Bitmap
 import android.text.TextUtils
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.dto.SubscriptionUpdateResult
@@ -24,6 +25,7 @@ import com.v2ray.ang.fmt.V2rayNFmt
 import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
+import com.v2ray.ang.R
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -38,6 +40,8 @@ object AngConfigManager {
         val profile: ProfileItem,
         val rawConfig: String? = null,
     )
+
+    private val BUILTIN_WARP_REMARK_REGEX = Regex("^NiREvil-(\\d+)$")
 
     // Parser mapping for different config types (lazy initialized)
     private val configFmtParsers: Map<String, (String) -> ProfileItem?> by lazy {
@@ -272,6 +276,11 @@ object AngConfigManager {
 
             val v2raynConfigs = V2rayNFmt.parse(v2raynLines, subid)
             val allConfigs = v2raynConfigs + configs
+            if (subid == AppConfig.BUILTIN_SUBSCRIPTION_ID ||
+                subItem?.url == AppConfig.BUILTIN_SUBSCRIPTION_URL
+            ) {
+                applyBuiltinWarpRemarks(configs)
+            }
 
             if (allConfigs.isNotEmpty()) {
                 commitProfiles(
@@ -288,6 +297,25 @@ object AngConfigManager {
             LogUtil.e(AppConfig.TAG, "Failed to parse batch config", e)
         }
         return 0
+    }
+
+    /**
+     * Localizes the built-in vless Warp node names for display.
+     * Upstream names are "NiREvil-<index>" and all endpoints are Cloudflare WARP
+     * with no reliable country of egress, so only the index is localized.
+     */
+    internal fun formatBuiltinWarpRemark(remarks: String?, format: String): String? {
+        val raw = remarks ?: return null
+        val match = BUILTIN_WARP_REMARK_REGEX.matchEntire(raw) ?: return null
+        return format.format(match.groupValues[1])
+    }
+
+    private fun applyBuiltinWarpRemarks(configs: List<ProfileItem>) {
+        if (!AngApplication.Companion::application.isInitialized) return
+        val format = AngApplication.application.getString(R.string.builtin_warp_node_format)
+        configs.forEach { config ->
+            config.remarks = formatBuiltinWarpRemark(config.remarks, format) ?: config.remarks
+        }
     }
 
     /**

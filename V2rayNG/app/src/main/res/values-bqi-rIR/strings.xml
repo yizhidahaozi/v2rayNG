@@ -606,4 +606,5 @@
     <string name="action_clear">روفتن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
     <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
+    <string name="builtin_warp_node_format">Warp Node %1$s</string>
 </resources>

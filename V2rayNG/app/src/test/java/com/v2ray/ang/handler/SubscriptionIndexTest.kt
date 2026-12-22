@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import android.text.TextUtils
 import android.util.Log
 import com.tencent.mmkv.MMKV
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.MockMakers
 import org.mockito.Mockito
 import org.mockito.Mockito.mockStatic
@@ -184,6 +186,38 @@ class SubscriptionIndexTest {
         assertEquals(listOf("custom"), MmkvManager.decodeSubscriptions().map { it.guid })
     }
 
+    @Test
+    fun builtinWarpRemarkFormattingOnlyMatchesUpstreamWarpNames() {
+        val format = "Warp 节点 %1\$s"
+        assertEquals("Warp 节点 12", AngConfigManager.formatBuiltinWarpRemark("NiREvil-12", format))
+        assertEquals(null, AngConfigManager.formatBuiltinWarpRemark("My WireGuard", format))
+        assertEquals(null, AngConfigManager.formatBuiltinWarpRemark(null, format))
+    }
+
+    @Test
+    fun builtinWarpNodeNamesAreLocalizedOnImport() {
+        val app = mock<AngApplication>()
+        whenever(app.getString(anyInt())).thenReturn("Warp Node %1\$s")
+        AngApplication.application = app
+
+        assertEquals(1 to 0, importLink(AppConfig.BUILTIN_SUBSCRIPTION_ID, WARP_LINK))
+
+        val imported = profileValues.values.single()
+        assertTrue(imported.contains("\"remarks\":\"Warp Node 7\""))
+    }
+
+    @Test
+    fun otherSubscriptionsKeepOriginalWarpNames() {
+        val app = mock<AngApplication>()
+        whenever(app.getString(anyInt())).thenReturn("Warp Node %1\$s")
+        AngApplication.application = app
+
+        assertEquals(1 to 0, importLink("custom", WARP_LINK))
+
+        val imported = profileValues.values.single()
+        assertTrue(imported.contains("\"remarks\":\"NiREvil-7\""))
+    }
+
     private fun storeGroup(key: String, subscriptionId: String) {
         mainValues[key] = """["p1","p2"]"""
         mainValues["SELECTED_SERVER"] = "p2"
@@ -196,16 +230,20 @@ class SubscriptionIndexTest {
         }
     }
 
-    private fun importLink(subscriptionId: String): Pair<Int, Int> =
+    private fun importLink(subscriptionId: String, link: String = LINK): Pair<Int, Int> =
         mockStatic(Log::class.java).use {
             mockStatic(TextUtils::class.java).use {
-                AngConfigManager.importBatchConfig(LINK, subscriptionId, append = false)
+                AngConfigManager.importBatchConfig(link, subscriptionId, append = false)
             }
         }
 
     companion object {
         private const val LINK =
             "vless://12345678-1234-1234-1234-1234567890ab@vless.example.com:443?type=tcp&encryption=none#Imported"
+        private const val WARP_LINK =
+            "wireguard://oANVI6A%2FmuwLMA0LNDm%2BGYD%2FdT8f8X3%2BlVVG6aamRF4%3D@8.6.112.133:859" +
+                "?address=172.16.0.2/32&publickey=bmXOC%2BF1FxEMF9dyiK2H5%2F1SUtzH0JuVo51h2wPfgyo%3D" +
+                "&reserved=244,155,131&dns=1.1.1.1&mtu=1280#NiREvil-7"
 
         // The inline mock maker cannot stub MMKV's native lock, unlock and removeValuesForKeys.
         private fun nativeSafeMock(): MMKV =

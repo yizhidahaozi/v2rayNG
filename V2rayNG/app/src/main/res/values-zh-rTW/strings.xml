@@ -629,4 +629,5 @@
     <string name="update_open_browser">用瀏覽器開啟</string>
     <string name="update_apk_invalid">安裝包校驗失敗（簽章或套件名稱與目前應用程式不一致）</string>
     <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
+    <string name="builtin_warp_node_format">Warp 節點 %1$s</string>
 </resources>
