@@ -337,15 +337,30 @@ private fun DrawerNavItem(item: MainDestination, onClick: () -> Unit) {
 private fun localLanAddress(): String? {
     return try {
         val ifaces = NetworkInterface.getNetworkInterfaces() ?: return null
+        val candidates = mutableListOf<Pair<Int, String>>()
         for (nif in ifaces) {
             if (!nif.isUp || nif.isLoopback) continue
+            val name = nif.name.lowercase()
+            // Skip VPN/tunnel/cellular virtual interfaces so the drawer shows the real Wi-Fi/LAN IP.
+            if (name.startsWith("tun") || name.startsWith("ppp") || name.startsWith("rmnet") ||
+                name.startsWith("ccmni") || name.startsWith("clat") || name.startsWith("dummy") ||
+                name.startsWith("ipsec") || name.startsWith("wg") || name.startsWith("tap") ||
+                name.startsWith("v4-") || name.startsWith("sit") || name.startsWith("p2p")
+            ) continue
+            val priority = when {
+                name.startsWith("wlan") || name.startsWith("wifi") || name.startsWith("swlan") -> 0
+                name.startsWith("eth") || name.startsWith("ap") || name.startsWith("softap") ||
+                    name.startsWith("br") || name == "rndis0" || name == "usb0" -> 1
+                else -> 2
+            }
             for (addr in nif.inetAddresses) {
                 if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
-                    return addr.hostAddress
+                    val host = addr.hostAddress
+                    if (!host.isNullOrBlank()) candidates.add(priority to host)
                 }
             }
         }
-        null
+        candidates.sortedBy { it.first }.firstOrNull()?.second
     } catch (_: Exception) {
         null
     }

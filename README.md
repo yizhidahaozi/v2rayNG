@@ -22,12 +22,16 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 [https://github.com/yizhidahaozi/v2rayNG/releases](https://github.com/yizhidahaozi/v2rayNG/releases)
 
-**国内加速**：每个 Release 的说明里都有「国内加速下载」直链；也可以把任意资产直链前面加上
+**应用内更新（内置下载）**：从 v2.4.7-17 起，点「立即更新」会在应用内直接下载并调起系统安装，不再跳转浏览器。
+下载前会自动探测直连 GitHub 与 `gh-proxy.com` 镜像的响应速度，国内走加速、国外直连；主线路失败会自动切到另一条重试。
+安装包会校验包名、签名指纹与版本号，校验不通过会拒绝安装。浏览器打开仅作为备用入口保留。
+
+**手动下载 / 国内加速**：每个 Release 的说明里都有「国内加速下载」直链；也可以把任意资产直链前面加上
 `https://gh-proxy.com/`，例如：
 
 `https://gh-proxy.com/https://github.com/yizhidahaozi/v2rayNG/releases/download/<tag>/MyProxy_2.4.7_arm64-v8a.apk`
 
-推荐 `arm64-v8a`（绝大多数现代手机）。应用内「检查更新」的下载地址同样走该加速前缀。
+推荐 `arm64-v8a`（绝大多数现代手机）。
 
 **安装包怎么选**（全部是 Android 安装包，电脑不能安装，电脑请用 [v2rayN](https://github.com/2dust/v2rayN)）：
 

@@ -61,6 +61,21 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
 
     private var downloadJob: Job? = null
 
+    init {
+        cleanupStaleDownloads()
+    }
+
+    private fun cleanupStaleDownloads() {
+        try {
+            val dir = File(getApplication<Application>().cacheDir, "updates")
+            if (!dir.isDirectory) return
+            dir.listFiles()?.forEach { f ->
+                if (f.isFile) f.delete()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     val versionText: String by lazy {
         val libVersion = CoreNativeManager.getLibVersion()
         "v${BuildConfig.VERSION_NAME} ($libVersion)"
