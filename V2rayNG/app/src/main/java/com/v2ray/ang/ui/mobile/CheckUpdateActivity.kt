@@ -111,7 +111,7 @@ fun CheckUpdateScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.dismissUpdateDialog()
-                    result.downloadUrl?.let { Utils.openUri(context, it) }
+                    result.downloadUrl?.let { viewModel.openDownload(context, it) }
                 }) {
                     Text(stringResource(R.string.update_now))
                 }

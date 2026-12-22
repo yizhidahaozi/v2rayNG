@@ -11,7 +11,13 @@ import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.TimeZone
 
 object UpdateCheckerManager {
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
@@ -101,8 +107,68 @@ object UpdateCheckerManager {
             assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
         }
 
-        val directUrl = asset?.browserDownloadUrl
+        return asset?.browserDownloadUrl
             ?: throw IllegalStateException("No compatible APK found")
-        return AppConfig.APP_DOWNLOAD_MIRROR + directUrl
+    }
+
+    /**
+     * Pick the faster reachable route between direct GitHub and the gh-proxy mirror.
+     * Works both in mainland China (mirror usually wins) and abroad (direct usually wins).
+     */
+    suspend fun resolveDownloadUrl(directUrl: String): String {
+        val mirrorUrl = AppConfig.APP_DOWNLOAD_MIRROR + directUrl
+        val preferMirror = isLikelyMainlandChina()
+
+        val (directMs, mirrorMs) = coroutineScope {
+            val direct = async(Dispatchers.IO) { probeLatency(directUrl) }
+            val mirror = async(Dispatchers.IO) { probeLatency(mirrorUrl) }
+            direct.await() to mirror.await()
+        }
+
+        val chosen = when {
+            directMs != null && mirrorMs != null -> if (directMs <= mirrorMs) directUrl else mirrorUrl
+            directMs != null -> directUrl
+            mirrorMs != null -> mirrorUrl
+            else -> if (preferMirror) mirrorUrl else directUrl
+        }
+        LogUtil.i(
+            AppConfig.TAG,
+            "Update download route: ${if (chosen == directUrl) "direct" else "mirror"} " +
+                "(direct=${directMs ?: "fail"}ms, mirror=${mirrorMs ?: "fail"}ms, cn=$preferMirror)"
+        )
+        return chosen
+    }
+
+    private fun probeLatency(url: String): Long? {
+        val start = System.currentTimeMillis()
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                connectTimeout = 2500
+                readTimeout = 2500
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "MyProxy-UpdateChecker")
+            }
+            val code = connection.responseCode
+            if (code in 200..399) System.currentTimeMillis() - start else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun isLikelyMainlandChina(): Boolean {
+        val country = Locale.getDefault().country.uppercase(Locale.US)
+        if (country in setOf("CN", "HK", "MO", "TW")) return true
+        val tz = TimeZone.getDefault().id
+        return tz.startsWith("Asia/Shanghai") ||
+            tz.startsWith("Asia/Chongqing") ||
+            tz.startsWith("Asia/Harbin") ||
+            tz.startsWith("Asia/Urumqi") ||
+            tz.startsWith("Asia/Hong_Kong") ||
+            tz.startsWith("Asia/Macau") ||
+            tz.startsWith("Asia/Taipei")
     }
 }

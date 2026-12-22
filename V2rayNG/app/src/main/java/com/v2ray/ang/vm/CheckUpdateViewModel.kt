@@ -1,6 +1,8 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
+import android.content.Context
+import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
@@ -9,6 +11,8 @@ import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.UpdateCheckerManager
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,5 +59,17 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
 
     fun dismissUpdateDialog() {
         _showUpdateDialog.value = false
+    }
+
+    fun openDownload(context: Context, directUrl: String) {
+        viewModelScope.launch {
+            val url = try {
+                UpdateCheckerManager.resolveDownloadUrl(directUrl)
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to resolve download route", e)
+                directUrl
+            }
+            Utils.openUri(context, url)
+        }
     }
 }

@@ -66,7 +66,7 @@ class TvCheckUpdateActivity : BaseComponentActivity() {
         TvCheckUpdateScreen(
             viewModel = viewModel,
             onBack = ::finish,
-            onOpenDownload = { Utils.openUri(this, it) }
+            onOpenDownload = { viewModel.openDownload(this, it) }
         )
     }
 }
