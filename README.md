@@ -1,4 +1,4 @@
-# v2rayNG
+# v2rayNG（My代理）
 
 A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
 
@@ -9,22 +9,25 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 [![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
 [![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
-[![CodeFactor](https://www.codefactor.io/repository/github/2dust/v2rayng/badge)](https://www.codefactor.io/repository/github/2dust/v2rayng)
-[![GitHub Releases](https://img.shields.io/github/downloads/2dust/v2rayNG/latest/total?logo=github)](https://github.com/2dust/v2rayNG/releases)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/yizhidahaozi/v2rayNG)](https://github.com/yizhidahaozi/v2rayNG/commits/master)
+[![GitHub Releases](https://img.shields.io/github/downloads/yizhidahaozi/v2rayNG/latest/total?logo=github)](https://github.com/yizhidahaozi/v2rayNG/releases)
 [![Chat on Telegram](https://img.shields.io/badge/Chat%20on-Telegram-brightgreen.svg)](https://t.me/v2rayn)
 
 ---
+
+## 本分支特性 / Fork Highlights
+
+- **内置 vless Warp 订阅**：首次启动自动添加 `vless Warp（WireGuard）` 订阅，包含 50 条 Cloudflare WARP 节点，默认每 24 小时自动更新，节点显示为中文名「Warp 节点 1～50」。删除该订阅后不会自动恢复，也可以照常添加其他订阅。
+  Built-in `vless Warp (WireGuard)` subscription added on first launch with 50 Cloudflare WARP nodes, auto-updated every 24 hours and displayed with localized names. Removing it will not re-add it.
+- **应用内更新**：从 v2.4.7-17 起，点「立即更新」会在应用内直接下载并调起系统安装，不再跳转浏览器；自动探测直连与 `gh-proxy.com` 镜像速度，主线路失败自动切换重试；安装前校验包名、签名指纹与版本号。
+- **独立包名与签名**：`com.myproxy.ang`（F-Droid 版 `com.myproxy.ang.fdroid`）与独立签名密钥，可与上游原版 `com.v2ray.ang` 同时安装、互不覆盖。
+- **Android TV / 遥控器界面**：与手机共用同一个 APK，应用内自带遥控器界面。
 
 ## Download / 下载
 
 本分支（My代理）的最新版本：
 
 [https://github.com/yizhidahaozi/v2rayNG/releases](https://github.com/yizhidahaozi/v2rayNG/releases)
-
-**应用内更新（内置下载）**：从 v2.4.7-17 起，点「立即更新」会在应用内直接下载并调起系统安装，不再跳转浏览器。
-下载前会自动探测直连 GitHub 与 `gh-proxy.com` 镜像的响应速度，国内走加速、国外直连；主线路失败会自动切到另一条重试。
-安装包会校验包名、签名指纹与版本号，校验不通过会拒绝安装。浏览器打开仅作为备用入口保留。
 
 **手动下载 / 国内加速**：每个 Release 的说明里都有「国内加速下载」直链；也可以把任意资产直链前面加上
 `https://gh-proxy.com/`，例如：
@@ -59,7 +62,7 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 ### Geoip and Geosite
 
-- geoip.dat and geosite.dat files are in `Android/data/com.v2ray.ang/files/assets` (path may differ on some Android device)
+- geoip.dat and geosite.dat files are in `Android/data/com.myproxy.ang/files/assets` (upstream uses `com.v2ray.ang`; path may differ on some Android device)
 - download feature will get enhanced version in this [repo](https://github.com/Loyalsoldier/v2ray-rules-dat) (note: it needs a working proxy)
 - latest official [domain list](https://github.com/Loyalsoldier/v2ray-rules-dat) and [ip list](https://github.com/Loyalsoldier/geoip) can be imported manually
 - possible to use a third-party dat file in the same folder, like [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
@@ -68,7 +71,7 @@ More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
 
 ### Geoip 与 Geosite
 
-- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.v2ray.ang/files/assets`（部分设备路径可能不同）
+- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.myproxy.ang/files/assets`（上游原版为 `com.v2ray.ang`，部分设备路径可能不同）
 - 下载功能将获取该 [仓库](https://github.com/Loyalsoldier/v2ray-rules-dat) 中的增强版本（注意：此功能需要一个可用的代理）
 - 最新官方 [域名列表](https://github.com/Loyalsoldier/v2ray-rules-dat) 和 [IP 列表](https://github.com/Loyalsoldier/geoip) 可手动导入
 - 也可在同一文件夹中使用第三方 dat 文件，例如 [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
@@ -93,8 +96,12 @@ More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
 
 ---
 
-
 ## GPG Verification / GPG 签名校验
+
+> 以下 GPG 公钥指纹属于上游 [2dust/v2rayNG](https://github.com/2dust/v2rayNG) 的发布文件，仅用于校验上游原版 Release。
+> 本分支（My代理）使用独立 APK 签名密钥发布，不使用该 GPG 签名；校验本分支安装包请认准包名 `com.myproxy.ang` 与发布页信息，应用内更新还会额外校验包名、签名指纹与版本号。
+>
+> The GPG fingerprint below belongs to upstream [2dust/v2rayNG](https://github.com/2dust/v2rayNG) releases only. This fork signs APKs with its own key; verify the package name `com.myproxy.ang` and release details instead.
 
 Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
 

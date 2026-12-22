@@ -166,7 +166,7 @@ jobs:
           echo "content<<EOF"
           echo "## My代理 ${APP_VERSION} 正式签名版"
           echo
-          echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
+          echo "- 构建时间：$(date -u -d '+8 hours' '+%Y-%m-%d %H:%M') 北京时间"
           echo "- 构建提交：\`${GITHUB_SHA::7}\`"
           echo
           echo "### 本次更新"
