@@ -184,11 +184,22 @@ jobs:
           echo "  ${DOWNLOAD_MIRROR}https://github.com/yizhidahaozi/v2rayNG/releases/download/${RELEASE_TAG}/MyProxy_${APP_VERSION}_arm64-v8a.apk"
           echo "- 其他架构把上面文件名里的 \`arm64-v8a\` 换成对应架构即可；镜像不可用时用本页下方的原始资产"
           echo
-          echo "### 下载与安装说明"
-          echo "- \`MyProxy_${APP_VERSION}_arm64-v8a.apk\`：绝大多数现代手机（含 OnePlus 8T），推荐"
-          echo "- \`_armeabi-v7a\`：老旧 32 位手机；\`_universal\`：全架构通用包（体积最大）"
-          echo "- \`_x86\` / \`_x86_64\`：模拟器或 x86 平板"
-          echo "- 带 \`-fdroid\` 后缀：F-Droid 分发版，包名不同，可与正式版共存"
+          echo "### 下载与安装说明（怎么选）"
+          echo "> 所有 APK 都是 **Android 安装包**，电脑不能安装（电脑请用 [v2rayN](https://github.com/2dust/v2rayN)）。"
+          echo "> 没有单独的电视包：Android TV / 电视盒子装和手机同一个 APK，应用内自带遥控器界面。"
+          echo
+          echo "| 文件 | 适用于 |"
+          echo "| --- | --- |"
+          echo "| \`MyProxy_${APP_VERSION}_arm64-v8a.apk\` | **绝大多数安卓手机、Android TV 盒子（首选推荐）** |"
+          echo "| \`MyProxy_${APP_VERSION}_armeabi-v7a.apk\` | 老旧 32 位安卓手机、老电视盒子 |"
+          echo "| \`MyProxy_${APP_VERSION}_universal.apk\` | 不确定架构时的全架构通用包（体积较大） |"
+          echo "| \`MyProxy_${APP_VERSION}_x86_64.apk\` / \`_x86.apk\` | 安卓模拟器、x86 平板/盒子、部分 Chromebook |"
+          echo "| 带 \`-fdroid\` 前缀的 APK | F-Droid 分发版，包名不同，可与正式版共存；普通用户不用选 |"
+          echo
+          echo "- **安卓手机**：直接下 \`arm64-v8a\`；老手机或不确定就下 \`universal\`。"
+          echo "- **安卓电视/盒子**：和手机同一个 APK，多数盒子选 \`arm64-v8a\`，老盒子选 \`armeabi-v7a\` 或 \`universal\`。"
+          echo "- **电脑**：没有电脑版，请使用上方的 v2rayN。"
+          echo "- **源码 zip / tar.gz**：仅供开发查看，不需要安装。"
           echo
           echo "### 局域网共享"
           echo "设置 → 本地代理 → 允许来自局域网的连接，其他设备把 SOCKS5 代理指向 \`手机IP:10808\`。"

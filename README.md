@@ -29,6 +29,18 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 推荐 `arm64-v8a`（绝大多数现代手机）。应用内「检查更新」的下载地址同样走该加速前缀。
 
+**安装包怎么选**（全部是 Android 安装包，电脑不能安装，电脑请用 [v2rayN](https://github.com/2dust/v2rayN)）：
+
+| 文件名关键字 | 适用于 |
+| --- | --- |
+| `arm64-v8a` | 绝大多数安卓手机、Android TV 盒子（首选） |
+| `armeabi-v7a` | 老旧 32 位安卓手机、老电视盒子 |
+| `universal` | 不确定架构时的全架构通用包（体积较大） |
+| `x86_64` / `x86` | 安卓模拟器、x86 平板/盒子、部分 Chromebook |
+| 带 `-fdroid` 前缀 | F-Droid 分发版，包名不同可共存，普通用户不用选 |
+
+> 没有单独的电视包：Android TV / 电视盒子装和手机同一个 APK（应用内自带遥控器界面）。源码 zip/tar.gz 仅供开发使用。
+
 **包名与签名隔离**：本分支使用独立包名 `com.myproxy.ang`（F-Droid 版为 `com.myproxy.ang.fdroid`）与独立签名密钥，
 可与上游原版 `com.v2ray.ang` 同时安装、互不覆盖，也不会被原版自动替换。升级时请始终安装本分支的签名包，
 不要混用 CI 发布包与本地自编译包（两者密钥不同，需先卸载再切换）。
