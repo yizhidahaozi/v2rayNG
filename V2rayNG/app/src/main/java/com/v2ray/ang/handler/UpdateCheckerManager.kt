@@ -121,46 +121,75 @@ object UpdateCheckerManager {
     }
 
     /**
-     * Pick the faster reachable route between direct GitHub and the gh-proxy mirror.
-     * Works both in mainland China (mirror usually wins) and abroad (direct usually wins).
+     * Pick the fastest reachable route among direct GitHub and the configured mirrors.
+     * Probes a small ranged chunk of the real asset and compares throughput, so a mirror with
+     * low latency but slow bandwidth does not get picked over a faster one.
      */
     suspend fun resolveDownloadUrl(directUrl: String): String {
-        val mirrorUrl = AppConfig.APP_DOWNLOAD_MIRROR + directUrl
+        val candidates = buildCandidateUrls(directUrl)
         val preferMirror = isLikelyMainlandChina()
 
-        val (directMs, mirrorMs) = coroutineScope {
-            val direct = async(Dispatchers.IO) { probeLatency(directUrl) }
-            val mirror = async(Dispatchers.IO) { probeLatency(mirrorUrl) }
-            direct.await() to mirror.await()
+        val speeds = coroutineScope {
+            candidates.map { url ->
+                async(Dispatchers.IO) { url to probeSpeed(url) }
+            }.map { it.await() }
         }
+        val chosen = speeds
+            .filter { it.second != null }
+            .maxByOrNull { it.second ?: 0L }
+            ?.first
+            ?: if (preferMirror) AppConfig.APP_DOWNLOAD_MIRROR + directUrl else directUrl
 
-        val chosen = when {
-            directMs != null && mirrorMs != null -> if (directMs <= mirrorMs) directUrl else mirrorUrl
-            directMs != null -> directUrl
-            mirrorMs != null -> mirrorUrl
-            else -> if (preferMirror) mirrorUrl else directUrl
-        }
         LogUtil.i(
             AppConfig.TAG,
-            "Update download route: ${if (chosen == directUrl) "direct" else "mirror"} " +
-                "(direct=${directMs ?: "fail"}ms, mirror=${mirrorMs ?: "fail"}ms, cn=$preferMirror)"
+            "Update download route: ${routeLabel(chosen, directUrl)} (" +
+                speeds.joinToString(", ") { "${routeLabel(it.first, directUrl)}=${it.second?.let { bps -> "${bps / 1024}KB/s" } ?: "fail"}" } +
+                ", cn=$preferMirror)"
         )
         return chosen
     }
 
-    private fun probeLatency(url: String): Long? {
-        val start = System.currentTimeMillis()
+    fun buildCandidateUrls(directUrl: String): List<String> {
+        val mirrors = AppConfig.APP_DOWNLOAD_MIRRORS.map { it + directUrl }
+        return (listOf(directUrl) + mirrors + AppConfig.APP_DOWNLOAD_MIRROR + directUrl).distinct()
+    }
+
+    fun routeLabel(url: String, directUrl: String): String {
+        if (url == directUrl) return "direct"
+        val matched = AppConfig.APP_DOWNLOAD_MIRRORS.firstOrNull { url == it + directUrl }
+        return if (matched != null) matched.substringAfter("://").substringBefore('/') else "mirror"
+    }
+
+    private fun probeSpeed(url: String): Long? {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "HEAD"
+                requestMethod = "GET"
                 connectTimeout = 2500
-                readTimeout = 2500
-                instanceFollowRedirects = false
+                readTimeout = 3000
+                instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "MyProxy-UpdateChecker")
+                setRequestProperty("Range", "bytes=0-${PROBE_BYTES - 1}")
+                setRequestProperty("Accept-Encoding", "identity")
             }
             val code = connection.responseCode
-            if (code in 200..399) System.currentTimeMillis() - start else null
+            if (code !in 200..299) return null
+            val start = System.nanoTime()
+            var total = 0L
+            var elapsedMs = 0L
+            connection.inputStream.use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                while (total < PROBE_BYTES) {
+                    val want = minOf(buffer.size.toLong(), PROBE_BYTES - total).toInt()
+                    val read = stream.read(buffer, 0, want)
+                    if (read == -1) break
+                    total += read
+                    elapsedMs = (System.nanoTime() - start) / 1_000_000
+                    if (elapsedMs >= PROBE_WINDOW_MS) break
+                }
+            }
+            if (total < MIN_PROBE_BYTES) return null
+            total * 1000 / elapsedMs.coerceAtLeast(1L)
         } catch (_: Exception) {
             null
         } finally {
@@ -180,4 +209,8 @@ object UpdateCheckerManager {
             tz.startsWith("Asia/Macau") ||
             tz.startsWith("Asia/Taipei")
     }
+    private const val PROBE_BYTES = 384 * 1024L
+    private const val MIN_PROBE_BYTES = 8 * 1024L
+    private const val PROBE_WINDOW_MS = 1800L
+
 }

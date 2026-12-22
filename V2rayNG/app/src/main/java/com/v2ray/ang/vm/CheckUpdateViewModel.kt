@@ -132,19 +132,14 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         _downloadState.value = UpdateDownloadState.Resolving
         downloadJob = viewModelScope.launch {
             try {
-                val preferMirror = try {
+                val preferred = try {
                     UpdateCheckerManager.resolveDownloadUrl(directUrl)
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Failed to resolve download route", e)
                     directUrl
                 }
-                val mirrorUrl = AppConfig.APP_DOWNLOAD_MIRROR + directUrl
-                // Primary route comes from latency probing; the other route is the automatic fallback.
-                val routes = if (preferMirror == mirrorUrl && directUrl != mirrorUrl) {
-                    listOf(mirrorUrl, directUrl)
-                } else {
-                    listOf(directUrl, mirrorUrl)
-                }.distinct()
+                // Fastest probed route first, then every other route as automatic fallback.
+                val routes = (listOf(preferred) + UpdateCheckerManager.buildCandidateUrls(directUrl)).distinct()
 
                 val version = _updateResult.value?.latestVersion ?: "latest"
                 val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
@@ -157,7 +152,11 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                 var lastError: Exception? = null
                 for ((index, url) in routes.withIndex()) {
                     _downloadState.value = UpdateDownloadState.Downloading(0f, 0L, -1L, 0L)
-                    LogUtil.i(AppConfig.TAG, "Download update via ${if (url == mirrorUrl) "mirror" else "direct"}: $url")
+                    val label = UpdateCheckerManager.routeLabel(url, directUrl)
+                    LogUtil.i(AppConfig.TAG, "Download update via $label: $url")
+                    var slowSince = 0L
+                    var slowSwitch = false
+                    val canFallback = index < routes.lastIndex
                     val file = try {
                         UpdateDownloader.download(url, target) { progress ->
                             val fraction = if (progress.total > 0) {
@@ -171,6 +170,22 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                                 progress.total,
                                 progress.speedBytesPerSec
                             )
+                            if (canFallback && progress.total > 512 * 1024) {
+                                val now = System.currentTimeMillis()
+                                if (progress.speedBytesPerSec in 1 until SLOW_ROUTE_BPS) {
+                                    if (slowSince == 0L) slowSince = now
+                                    if (now - slowSince >= SLOW_ROUTE_MS) {
+                                        slowSwitch = true
+                                        LogUtil.w(
+                                            AppConfig.TAG,
+                                            "Route $label too slow (${progress.speedBytesPerSec / 1024}KB/s), switching"
+                                        )
+                                        UpdateDownloader.cancelCurrent()
+                                    }
+                                } else {
+                                    slowSince = 0L
+                                }
+                            }
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -178,10 +193,11 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                         lastError = e
                         LogUtil.w(
                             AppConfig.TAG,
-                            "Update download failed on ${if (url == mirrorUrl) "mirror" else "direct"}, " +
-                                "fallback=${index < routes.lastIndex}"
+                            "Update download failed on $label" +
+                                (if (slowSwitch) " (too slow)" else "") +
+                                ", fallback=$canFallback"
                         )
-                        if (index < routes.lastIndex) continue else break
+                        if (canFallback) continue else break
                     }
 
                     if (!validateApk(appContext, file)) {
@@ -333,4 +349,9 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
             digest.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
         }.toSet()
     }
+    companion object {
+        private const val SLOW_ROUTE_BPS = 25 * 1024L
+        private const val SLOW_ROUTE_MS = 6000L
+    }
+
 }

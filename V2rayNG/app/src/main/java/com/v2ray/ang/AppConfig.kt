@@ -144,6 +144,12 @@ object AppConfig {
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/yizhidahaozi/v2rayNG/master/CR.md"
     /** Prefix for GitHub release asset URLs; GitHub's release CDN is unreachable or very slow in mainland China. */
     const val APP_DOWNLOAD_MIRROR = "https://gh-proxy.com/"
+    /** GitHub release mirrors tried in addition to direct access; fastest reachable one wins. */
+    val APP_DOWNLOAD_MIRRORS = listOf(
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
+        "https://ghproxy.net/"
+    )
     const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
     const val TG_CHANNEL_URL = "https://t.me/github_2dust"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"

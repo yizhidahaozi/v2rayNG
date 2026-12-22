@@ -33,7 +33,7 @@ object UpdateDownloader {
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
@@ -57,6 +57,7 @@ object UpdateDownloader {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", "MyProxy-Android/${BuildConfig.VERSION_NAME}")
+            .header("Accept-Encoding", "identity")
             .build()
         val call = client.newCall(request)
         currentCall = call
@@ -75,7 +76,7 @@ object UpdateDownloader {
                 var lastReportTime = 0L
                 var lastReportBytes = 0L
                 var speed = 0L
-                val buffer = ByteArray(64 * 1024)
+                val buffer = ByteArray(256 * 1024)
 
                 body.byteStream().use { input ->
                     tempFile.outputStream().use { output ->
