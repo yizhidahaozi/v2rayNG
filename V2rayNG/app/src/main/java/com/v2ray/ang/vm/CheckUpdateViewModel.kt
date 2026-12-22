@@ -117,37 +117,77 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         _downloadState.value = UpdateDownloadState.Resolving
         downloadJob = viewModelScope.launch {
             try {
-                val url = try {
+                val preferMirror = try {
                     UpdateCheckerManager.resolveDownloadUrl(directUrl)
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Failed to resolve download route", e)
                     directUrl
                 }
+                val mirrorUrl = AppConfig.APP_DOWNLOAD_MIRROR + directUrl
+                // Primary route comes from latency probing; the other route is the automatic fallback.
+                val routes = if (preferMirror == mirrorUrl && directUrl != mirrorUrl) {
+                    listOf(mirrorUrl, directUrl)
+                } else {
+                    listOf(directUrl, mirrorUrl)
+                }.distinct()
+
                 val version = _updateResult.value?.latestVersion ?: "latest"
                 val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
                 val target = File(dir, "MyProxy_${version}.apk")
-                _downloadState.value = UpdateDownloadState.Downloading(0f, 0L, -1L, 0L)
-                val file = UpdateDownloader.download(url, target) { progress ->
-                    val fraction = if (progress.total > 0) {
-                        (progress.downloaded.toFloat() / progress.total).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                    _downloadState.value = UpdateDownloadState.Downloading(
-                        fraction,
-                        progress.downloaded,
-                        progress.total,
-                        progress.speedBytesPerSec
-                    )
+                // Remove leftovers from previous updates.
+                dir.listFiles()?.forEach { f ->
+                    if (f.isFile && f.absolutePath != target.absolutePath) f.delete()
                 }
-                if (!validateApk(appContext, file)) {
-                    file.delete()
-                    _downloadState.value = UpdateDownloadState.Failed(
-                        getApplication<Application>().getString(R.string.update_apk_invalid)
-                    )
+
+                var lastError: Exception? = null
+                for ((index, url) in routes.withIndex()) {
+                    _downloadState.value = UpdateDownloadState.Downloading(0f, 0L, -1L, 0L)
+                    LogUtil.i(AppConfig.TAG, "Download update via ${if (url == mirrorUrl) "mirror" else "direct"}: $url")
+                    val file = try {
+                        UpdateDownloader.download(url, target) { progress ->
+                            val fraction = if (progress.total > 0) {
+                                (progress.downloaded.toFloat() / progress.total).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            _downloadState.value = UpdateDownloadState.Downloading(
+                                fraction,
+                                progress.downloaded,
+                                progress.total,
+                                progress.speedBytesPerSec
+                            )
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        lastError = e
+                        LogUtil.w(
+                            AppConfig.TAG,
+                            "Update download failed on ${if (url == mirrorUrl) "mirror" else "direct"}, " +
+                                "fallback=${index < routes.lastIndex}"
+                        )
+                        if (index < routes.lastIndex) continue else break
+                    }
+
+                    if (!validateApk(appContext, file)) {
+                        file.delete()
+                        _downloadState.value = UpdateDownloadState.Failed(
+                            getApplication<Application>().getString(R.string.update_apk_invalid)
+                        )
+                        return@launch
+                    }
+                    _downloadState.value = UpdateDownloadState.Ready(file)
                     return@launch
                 }
-                _downloadState.value = UpdateDownloadState.Ready(file)
+
+                val reason = lastError?.message?.takeIf { it.isNotBlank() }
+                _downloadState.value = UpdateDownloadState.Failed(
+                    if (reason != null) {
+                        getApplication<Application>().getString(R.string.update_download_failed_reason, reason)
+                    } else {
+                        getApplication<Application>().getString(R.string.update_download_failed_generic)
+                    }
+                )
             } catch (e: CancellationException) {
                 _downloadState.value = UpdateDownloadState.Idle
             } catch (e: Exception) {
@@ -235,6 +275,10 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                     PackageManager.GET_SIGNING_CERTIFICATES
                 ) ?: return false
                 if (archive.packageName != packageName) return false
+                val archiveVersion = archive.versionName
+                if (archiveVersion.isNullOrBlank() ||
+                    UpdateCheckerManager.compareVersions(archiveVersion, BuildConfig.VERSION_NAME) <= 0
+                ) return false
                 val archiveSigs = archive.signingInfo?.apkContentsSigners ?: return false
                 val currentSigs = pm.getPackageInfo(
                     packageName,
@@ -248,6 +292,10 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                     PackageManager.GET_SIGNATURES
                 ) ?: return false
                 if (archive.packageName != packageName) return false
+                val archiveVersion = archive.versionName
+                if (archiveVersion.isNullOrBlank() ||
+                    UpdateCheckerManager.compareVersions(archiveVersion, BuildConfig.VERSION_NAME) <= 0
+                ) return false
                 @Suppress("DEPRECATION")
                 val archiveSigs = archive.signatures ?: return false
                 @Suppress("DEPRECATION")

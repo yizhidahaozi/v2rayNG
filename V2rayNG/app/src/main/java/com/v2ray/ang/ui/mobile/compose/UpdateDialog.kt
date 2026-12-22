@@ -98,14 +98,24 @@ fun UpdateDialog(viewModel: CheckUpdateViewModel) {
                 }
 
                 UpdateDownloadState.Idle -> {
-                    val scrollState = rememberScrollState()
-                    Text(
-                        text = update.releaseNotes.orEmpty(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(scrollState)
-                            .verticalScrollbar(scrollState)
-                    )
+                    Column {
+                        val scrollState = rememberScrollState()
+                        Text(
+                            text = update.releaseNotes.orEmpty(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .verticalScroll(scrollState)
+                                .verticalScrollbar(scrollState)
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { viewModel.openInBrowser(context) },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(stringResource(R.string.update_open_browser))
+                        }
+                    }
                 }
             }
         },
