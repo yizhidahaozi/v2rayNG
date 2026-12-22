@@ -619,4 +619,18 @@
     <string name="per_app_stats_proxy">Proxy mode: selected apps use proxy, others connect directly</string>
     <string name="per_app_stats_bypass">Bypass mode: selected apps connect directly, others use proxy</string>
     <string name="drawer_lan_address_copied">LAN address copied</string>
+    <string name="update_downloading_title">Downloading update</string>
+    <string name="update_download_resolving">Choosing the fastest download route…</string>
+    <string name="update_download_progress">Downloading %1$d%% (%2$s / %3$s)</string>
+    <string name="update_download_progress_unknown">Downloading %1$s</string>
+    <string name="update_download_speed">Speed %1$s/s</string>
+    <string name="update_download_ready_title">Download complete</string>
+    <string name="update_download_ready_hint">The system installer is opening. If nothing shows up, tap “Install now”. On first install, allow this app to install unknown apps in system settings.</string>
+    <string name="update_download_failed_reason">Download failed: %1$s</string>
+    <string name="update_download_failed_generic">Download failed. Check your network and try again.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_install_now">Install now</string>
+    <string name="update_cancel_download">Cancel download</string>
+    <string name="update_open_browser">Open in browser</string>
+    <string name="update_apk_invalid">Update package verification failed (signature or package name mismatch)</string>
 </resources>

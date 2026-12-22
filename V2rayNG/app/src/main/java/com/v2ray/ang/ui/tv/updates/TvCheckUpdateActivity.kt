@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.UpdateDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadClickable
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
@@ -63,11 +64,7 @@ class TvCheckUpdateActivity : BaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
-        TvCheckUpdateScreen(
-            viewModel = viewModel,
-            onBack = ::finish,
-            onOpenDownload = { viewModel.openDownload(this, it) }
-        )
+        TvCheckUpdateScreen(viewModel = viewModel, onBack = ::finish)
     }
 }
 
@@ -75,12 +72,11 @@ private enum class UpdateControl { Back, PreRelease, Check }
 
 @Composable
 private fun TvCheckUpdateScreen(
-    viewModel: CheckUpdateViewModel, onBack: () -> Unit, onOpenDownload: (String) -> Unit
+    viewModel: CheckUpdateViewModel, onBack: () -> Unit
 ) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
     val showDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
-    val update = viewModel.updateResult.collectAsStateWithLifecycle().value
     val version by produceState("", viewModel) { value = withContext(Dispatchers.IO) { viewModel.versionText } }
     val targets = remember { UpdateControl.entries.associateWith { FocusRequester() } }
     val back = targets.getValue(UpdateControl.Back)
@@ -154,11 +150,5 @@ private fun TvCheckUpdateScreen(
         }
     }
 
-    val url = update?.downloadUrl
-    if (showDialog && !url.isNullOrBlank()) {
-        TvReleaseNotesDialog(update, onDismiss = viewModel::dismissUpdateDialog) {
-            viewModel.dismissUpdateDialog()
-            onOpenDownload(url)
-        }
-    }
+    UpdateDialog(viewModel)
 }

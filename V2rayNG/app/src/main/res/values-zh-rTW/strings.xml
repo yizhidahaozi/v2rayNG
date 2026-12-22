@@ -614,4 +614,18 @@
     <string name="per_app_stats_proxy">代理模式：選中的應用走代理，其餘直連</string>
     <string name="per_app_stats_bypass">繞行模式：選中的應用直連，其餘走代理</string>
     <string name="drawer_lan_address_copied">區域網路位址已複製</string>
+    <string name="update_downloading_title">正在下載更新</string>
+    <string name="update_download_resolving">正在選擇最快的下載線路…</string>
+    <string name="update_download_progress">正在下載 %1$d%%（%2$s / %3$s）</string>
+    <string name="update_download_progress_unknown">正在下載 %1$s</string>
+    <string name="update_download_speed">速度 %1$s/s</string>
+    <string name="update_download_ready_title">下載完成</string>
+    <string name="update_download_ready_hint">即將開啟系統安裝介面。若沒有彈出，請點「立即安裝」；首次安裝需在系統設定中允許本應用程式安裝未知來源應用程式。</string>
+    <string name="update_download_failed_reason">下載失敗：%1$s</string>
+    <string name="update_download_failed_generic">下載失敗，請檢查網路後重試</string>
+    <string name="update_retry">重試</string>
+    <string name="update_install_now">立即安裝</string>
+    <string name="update_cancel_download">取消下載</string>
+    <string name="update_open_browser">用瀏覽器開啟</string>
+    <string name="update_apk_invalid">安裝包校驗失敗（簽章或套件名稱與目前應用程式不一致）</string>
 </resources>

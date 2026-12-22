@@ -2,6 +2,13 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.Signature
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
@@ -10,12 +17,31 @@ import com.v2ray.ang.core.CoreNativeManager
 import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.UpdateCheckerManager
+import com.v2ray.ang.handler.UpdateDownloader
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.security.MessageDigest
+
+sealed class UpdateDownloadState {
+    data object Idle : UpdateDownloadState()
+    data object Resolving : UpdateDownloadState()
+    data class Downloading(
+        val progress: Float,
+        val downloaded: Long,
+        val total: Long,
+        val speedBytesPerSec: Long
+    ) : UpdateDownloadState()
+
+    data class Ready(val file: File) : UpdateDownloadState()
+    data class Failed(val message: String?) : UpdateDownloadState()
+}
 
 class CheckUpdateViewModel(application: Application) : BaseViewModel(application) {
 
@@ -29,6 +55,11 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
 
     private val _showUpdateDialog = MutableStateFlow(false)
     val showUpdateDialog: StateFlow<Boolean> = _showUpdateDialog.asStateFlow()
+
+    private val _downloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+    val downloadState: StateFlow<UpdateDownloadState> = _downloadState.asStateFlow()
+
+    private var downloadJob: Job? = null
 
     val versionText: String by lazy {
         val libVersion = CoreNativeManager.getLibVersion()
@@ -46,6 +77,7 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                 val result = UpdateCheckerManager.checkForUpdate(_checkPreRelease.value)
                 if (result.hasUpdate) {
                     _updateResult.value = result
+                    _downloadState.value = UpdateDownloadState.Idle
                     _showUpdateDialog.value = true
                 } else {
                     toastSuccess(R.string.update_already_latest_version)
@@ -64,6 +96,7 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                 val result = UpdateCheckerManager.checkForUpdate(false)
                 if (result.hasUpdate) {
                     _updateResult.value = result
+                    _downloadState.value = UpdateDownloadState.Idle
                     _showUpdateDialog.value = true
                 }
             } catch (e: Exception) {
@@ -76,15 +109,165 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         _showUpdateDialog.value = false
     }
 
-    fun openDownload(context: Context, directUrl: String) {
-        viewModelScope.launch {
-            val url = try {
-                UpdateCheckerManager.resolveDownloadUrl(directUrl)
+    /** Starts an in-app APK download with progress; opens the installer when finished. */
+    fun startDownload(context: Context, directUrl: String) {
+        val appContext = context.applicationContext
+        downloadJob?.cancel()
+        UpdateDownloader.cancelCurrent()
+        _downloadState.value = UpdateDownloadState.Resolving
+        downloadJob = viewModelScope.launch {
+            try {
+                val url = try {
+                    UpdateCheckerManager.resolveDownloadUrl(directUrl)
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to resolve download route", e)
+                    directUrl
+                }
+                val version = _updateResult.value?.latestVersion ?: "latest"
+                val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
+                val target = File(dir, "MyProxy_${version}.apk")
+                _downloadState.value = UpdateDownloadState.Downloading(0f, 0L, -1L, 0L)
+                val file = UpdateDownloader.download(url, target) { progress ->
+                    val fraction = if (progress.total > 0) {
+                        (progress.downloaded.toFloat() / progress.total).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    _downloadState.value = UpdateDownloadState.Downloading(
+                        fraction,
+                        progress.downloaded,
+                        progress.total,
+                        progress.speedBytesPerSec
+                    )
+                }
+                if (!validateApk(appContext, file)) {
+                    file.delete()
+                    _downloadState.value = UpdateDownloadState.Failed(
+                        getApplication<Application>().getString(R.string.update_apk_invalid)
+                    )
+                    return@launch
+                }
+                _downloadState.value = UpdateDownloadState.Ready(file)
+            } catch (e: CancellationException) {
+                _downloadState.value = UpdateDownloadState.Idle
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to resolve download route", e)
-                directUrl
+                LogUtil.e(AppConfig.TAG, "Failed to download update", e)
+                val reason = e.message?.takeIf { it.isNotBlank() }
+                _downloadState.value = UpdateDownloadState.Failed(
+                    if (reason != null) {
+                        getApplication<Application>().getString(R.string.update_download_failed_reason, reason)
+                    } else {
+                        getApplication<Application>().getString(R.string.update_download_failed_generic)
+                    }
+                )
             }
-            Utils.openUri(context, url)
         }
+    }
+
+    fun cancelDownload() {
+        UpdateDownloader.cancelCurrent()
+        downloadJob?.cancel()
+        downloadJob = null
+        _downloadState.value = UpdateDownloadState.Idle
+    }
+
+    /** Clears temporary download state without touching the dialog. */
+    fun resetDownload() {
+        UpdateDownloader.cancelCurrent()
+        downloadJob?.cancel()
+        downloadJob = null
+        _downloadState.value = UpdateDownloadState.Idle
+    }
+
+    fun retryDownload(context: Context) {
+        val url = _updateResult.value?.downloadUrl ?: return
+        startDownload(context, url)
+    }
+
+    /** Opens the system installer for the downloaded APK, requesting unknown-sources permission first. */
+    fun installDownloaded(context: Context) {
+        val state = _downloadState.value as? UpdateDownloadState.Ready ?: return
+        val file = state.file
+        if (!file.exists()) {
+            resetDownload()
+            toastError(R.string.toast_failure)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to open install permission settings", e)
+                toastError(R.string.toast_failure)
+            }
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.cache", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to launch installer", e)
+            toastError(R.string.toast_failure)
+        }
+    }
+
+    /** Browser fallback used only when the in-app download keeps failing. */
+    fun openInBrowser(context: Context) {
+        _updateResult.value?.downloadUrl?.let { Utils.openUri(context, it) }
+    }
+
+    private fun validateApk(context: Context, file: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val packageName = context.packageName
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val archive = pm.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                ) ?: return false
+                if (archive.packageName != packageName) return false
+                val archiveSigs = archive.signingInfo?.apkContentsSigners ?: return false
+                val currentSigs = pm.getPackageInfo(
+                    packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                ).signingInfo?.apkContentsSigners ?: return false
+                fingerprints(archiveSigs) == fingerprints(currentSigs)
+            } else {
+                @Suppress("DEPRECATION")
+                val archive = pm.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.GET_SIGNATURES
+                ) ?: return false
+                if (archive.packageName != packageName) return false
+                @Suppress("DEPRECATION")
+                val archiveSigs = archive.signatures ?: return false
+                @Suppress("DEPRECATION")
+                val currentSigs = pm.getPackageInfo(
+                    packageName,
+                    PackageManager.GET_SIGNATURES
+                ).signatures ?: return false
+                fingerprints(archiveSigs) == fingerprints(currentSigs)
+            }
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to validate update APK", e)
+            false
+        }
+    }
+
+    private fun fingerprints(signatures: Array<Signature>): Set<String> {
+        val digest = MessageDigest.getInstance("SHA-256")
+        return signatures.map { sig ->
+            digest.reset()
+            digest.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 }
