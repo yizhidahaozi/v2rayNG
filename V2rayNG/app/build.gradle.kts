@@ -20,7 +20,8 @@ android {
     ndkVersion = providers.gradleProperty("NDK_VERSION").getOrElse("30.0.16248370")
 
     defaultConfig {
-        applicationId = "com.v2ray.ang"
+        // Independent package ID: cannot be overwritten or replaced by upstream v2rayNG (com.v2ray.ang).
+        applicationId = "com.myproxy.ang"
         minSdk = 24
         targetSdk = 37
         versionCode = 767
@@ -147,7 +148,7 @@ androidComponents {
             val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier ?: "universal"
             output.outputFileName.set(output.versionName.map { versionName ->
-                "WyProxy_${versionName}${distributionSuffix}_${abi}.apk"
+                "MyProxy_${versionName}${distributionSuffix}_${abi}.apk"
             })
 
             val abiVersionCode = abiVersionCodes[abi] ?: return@forEach

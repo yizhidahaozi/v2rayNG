@@ -47,8 +47,16 @@ jobs:
             "AppConfig.APP_DOWNLOAD_MIRROR + directUrl" "$UPDATE_MANAGER"
           check_grep "Build-suffix tag parsing is fork-safe" \
             "takeWhile { it.isDigit() }.toIntOrNull()" "$UPDATE_MANAGER"
-          check_grep "APK output prefix is WyProxy" \
-            '"WyProxy_${versionName}${distributionSuffix}_${abi}.apk"' "$GRADLE"
+          check_grep "Independent applicationId prevents upstream replacement" \
+            'applicationId = "com.myproxy.ang"' "$GRADLE"
+          check_absent "applicationId must not fall back to upstream package" \
+            'applicationId = "com.v2ray.ang"' "$GRADLE"
+          check_grep "APK output prefix is MyProxy" \
+            '"MyProxy_${versionName}${distributionSuffix}_${abi}.apk"' "$GRADLE"
+          check_grep "CI signs release with fork-specific keystore" \
+            "android.injected.signing.store.file" "$BUILD"
+          check_grep "CI decodes fork keystore secret" \
+            "secrets.APP_KEYSTORE_BASE64" "$BUILD"
           check_grep "CI builds the signed release variant" \
             "./gradlew assembleRelease" "$BUILD"
           check_grep "CI emits generated update notes" \
@@ -61,9 +69,9 @@ jobs:
           # app_name is translatable=false but duplicated in every locale resource.
           if grep -rh 'name="app_name"' V2rayNG/app/src/main/res/values*/strings.xml \
               | grep -qF '>v2rayNG</string>'; then
-            bad "Every locale declares app_name as Wy代理"
+            bad "Every locale declares app_name as My代理"
           else
-            ok "Every locale declares app_name as Wy代理"
+            ok "Every locale declares app_name as My代理"
           fi
 
           if [ "$fail" -ne 0 ]; then

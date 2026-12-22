@@ -13,16 +13,20 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 ## Download / 下载
 
-本分支（Wy代理）的最新版本：
+本分支（My代理）的最新版本：
 
 [https://github.com/yizhidahaozi/v2rayNG/releases](https://github.com/yizhidahaozi/v2rayNG/releases)
 
 **国内加速**：每个 Release 的说明里都有「国内加速下载」直链；也可以把任意资产直链前面加上
 `https://gh-proxy.com/`，例如：
 
-`https://gh-proxy.com/https://github.com/yizhidahaozi/v2rayNG/releases/download/<tag>/WyProxy_2.4.7_arm64-v8a.apk`
+`https://gh-proxy.com/https://github.com/yizhidahaozi/v2rayNG/releases/download/<tag>/MyProxy_2.4.7_arm64-v8a.apk`
 
 推荐 `arm64-v8a`（绝大多数现代手机）。应用内「检查更新」的下载地址同样走该加速前缀。
+
+**包名与签名隔离**：本分支使用独立包名 `com.myproxy.ang`（F-Droid 版为 `com.myproxy.ang.fdroid`）与独立签名密钥，
+可与上游原版 `com.v2ray.ang` 同时安装、互不覆盖，也不会被原版自动替换。升级时请始终安装本分支的签名包，
+不要混用 CI 发布包与本地自编译包（两者密钥不同，需先卸载再切换）。
 
 > [!TIP]
 > v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
