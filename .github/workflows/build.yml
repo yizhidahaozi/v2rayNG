@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
-      RELEASE_TAG: ${{ inputs.release_tag || format('v2.4.7-{0}', github.run_number) }}
       DOWNLOAD_MIRROR: 'https://gh-proxy.com/'
 
     steps:
@@ -28,6 +27,32 @@ jobs:
         submodules: 'recursive'
         fetch-depth: '0'
         persist-credentials: false
+
+    - name: Resolve release tag
+      run: |
+        git fetch --tags --force -q || true
+        INPUT_TAG="${{ inputs.release_tag }}"
+        if [ -n "$INPUT_TAG" ]; then
+          TAG="$INPUT_TAG"
+          VERSION="${TAG#v}"
+        else
+          VERSION=$(sed -n 's/.*getOrElse("\([0-9][^"]*\)").*/\1/p' V2rayNG/app/build.gradle.kts | head -1)
+          BASE="${VERSION%-*}"
+          NUM="${VERSION##*-}"
+          if ! [[ "$NUM" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid versionName '$VERSION', expected like 2.4.7-1"
+            exit 1
+          fi
+          TAG="v${BASE}-${NUM}"
+          while git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; do
+            NUM=$((NUM + 1))
+            TAG="v${BASE}-${NUM}"
+          done
+          VERSION="${BASE}-${NUM}"
+        fi
+        echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+        echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+        echo "Using version $VERSION, tag $TAG"
 
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
@@ -103,7 +128,7 @@ jobs:
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
-        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+        ./gradlew assembleRelease -PAPP_VERSION_NAME="$APP_VERSION" -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
@@ -139,7 +164,7 @@ jobs:
         PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
         {
           echo "content<<EOF"
-          echo "## My代理 2.4.7 正式签名版"
+          echo "## My代理 ${APP_VERSION} 正式签名版"
           echo
           echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
           echo "- 构建提交：\`${GITHUB_SHA::7}\`"
@@ -156,11 +181,11 @@ jobs:
           echo
           echo "### 国内加速下载（推荐）"
           echo "- arm64-v8a（绝大多数现代手机，含 OnePlus 8T）："
-          echo "  ${DOWNLOAD_MIRROR}https://github.com/yizhidahaozi/v2rayNG/releases/download/${RELEASE_TAG}/MyProxy_2.4.7_arm64-v8a.apk"
+          echo "  ${DOWNLOAD_MIRROR}https://github.com/yizhidahaozi/v2rayNG/releases/download/${RELEASE_TAG}/MyProxy_${APP_VERSION}_arm64-v8a.apk"
           echo "- 其他架构把上面文件名里的 \`arm64-v8a\` 换成对应架构即可；镜像不可用时用本页下方的原始资产"
           echo
           echo "### 下载与安装说明"
-          echo "- \`MyProxy_2.4.7_arm64-v8a.apk\`：绝大多数现代手机（含 OnePlus 8T），推荐"
+          echo "- \`MyProxy_${APP_VERSION}_arm64-v8a.apk\`：绝大多数现代手机（含 OnePlus 8T），推荐"
           echo "- \`_armeabi-v7a\`：老旧 32 位手机；\`_universal\`：全架构通用包（体积最大）"
           echo "- \`_x86\` / \`_x86_64\`：模拟器或 x86 平板"
           echo "- 带 \`-fdroid\` 后缀：F-Droid 分发版，包名不同，可与正式版共存"
@@ -175,7 +200,7 @@ jobs:
       uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ env.RELEASE_TAG }}
-        name: My代理 2.4.7 正式签名版
+        name: My代理 ${{ env.APP_VERSION }} 正式签名版
         body: ${{ steps.notes.outputs.content }}
         files: |
           V2rayNG/app/build/outputs/apk/*/release/*.apk
