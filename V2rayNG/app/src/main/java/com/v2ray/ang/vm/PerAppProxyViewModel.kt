@@ -40,6 +40,9 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     private val _displayedApps = MutableStateFlow<List<AppInfo>>(emptyList())
     val displayedApps: StateFlow<List<AppInfo>> = _displayedApps.asStateFlow()
 
+    private val _appCount = MutableStateFlow(0)
+    val appCount: StateFlow<Int> = _appCount.asStateFlow()
+
     private val _perAppProxyEnabled = MutableStateFlow(
         MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY, false)
     )
@@ -109,6 +112,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                     sortApps(list)
                 }
                 appsAll = apps
+                _appCount.value = apps.size
                 _displayedApps.value = applyFilter(currentQuery)
             } catch (e: CancellationException) {
                 throw e

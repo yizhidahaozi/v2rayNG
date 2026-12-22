@@ -612,4 +612,10 @@
     <string name="toast_bypass_apps_selected">Smart selection picked %1$d apps to connect directly; the rest will be proxied</string>
     <string name="drawer_lan_sharing">LAN sharing</string>
     <string name="drawer_lan_sharing_address">Local address %1$s</string>
+    <string name="title_upstream_project">Upstream project · 2dust/v2rayNG</string>
+    <string name="upstream_credit">Based on 2dust/v2rayNG. Thanks to upstream author 2dust and all contributors.</string>
+    <string name="upstream_credit_short">Based on 2dust/v2rayNG</string>
+    <string name="per_app_stats_title">Selected %1$d / %2$d apps</string>
+    <string name="per_app_stats_proxy">Proxy mode: selected apps use proxy, others connect directly</string>
+    <string name="per_app_stats_bypass">Bypass mode: selected apps connect directly, others use proxy</string>
 </resources>

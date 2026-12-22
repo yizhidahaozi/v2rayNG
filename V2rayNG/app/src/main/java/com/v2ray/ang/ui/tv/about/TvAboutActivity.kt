@@ -71,6 +71,7 @@ class TvAboutActivity : BaseComponentActivity() {
 
 private enum class AboutAction(val title: Int, val icon: Int) {
     Source(R.string.title_source_code, R.drawable.ic_source_code_24dp),
+    Upstream(R.string.title_upstream_project, R.drawable.ic_github_24dp),
     Licenses(R.string.title_oss_license, R.drawable.license_24px),
     Translators(R.string.title_translators, R.drawable.ic_translate_24dp),
     Feedback(R.string.title_pref_feedback, R.drawable.ic_feedback_24dp),
@@ -110,6 +111,7 @@ private fun TvAboutScreen(viewModel: AboutViewModel, onBack: () -> Unit, onTrans
                     .dpadFocusOutline(target).dpadClickable {
                         when (action) {
                             AboutAction.Source -> viewModel.openSourceCodeUrl(context)
+                            AboutAction.Upstream -> viewModel.openUpstreamUrl(context)
                             AboutAction.Licenses -> showLicenses = true
                             AboutAction.Translators -> onTranslators()
                             AboutAction.Feedback -> viewModel.openIssuesUrl(context)
@@ -126,6 +128,7 @@ private fun TvAboutScreen(viewModel: AboutViewModel, onBack: () -> Unit, onTrans
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(version, style = MaterialTheme.typography.bodySmall)
                 Text(viewModel.appIdText, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.upstream_credit), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

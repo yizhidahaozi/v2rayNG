@@ -81,6 +81,7 @@ class PerAppProxyActivity : BaseComponentActivity() {
         val perAppProxyEnabled by viewModel.perAppProxyEnabled.collectAsStateWithLifecycle()
         val bypassApps by viewModel.bypassApps.collectAsStateWithLifecycle()
         val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+        val appCount by viewModel.appCount.collectAsStateWithLifecycle()
 
         PerAppProxyScreen(
             apps = apps,
@@ -89,6 +90,7 @@ class PerAppProxyActivity : BaseComponentActivity() {
             perAppProxyEnabled = perAppProxyEnabled,
             bypassApps = bypassApps,
             searchQuery = searchQuery,
+            totalApps = appCount,
             onBackClick = { finish() },
             onPerAppProxyChanged = { viewModel.setPerAppProxyEnabled(it) },
             onBypassAppsChanged = { viewModel.setBypassAppsEnabled(it) },
@@ -111,6 +113,7 @@ fun PerAppProxyScreen(
     perAppProxyEnabled: Boolean,
     bypassApps: Boolean,
     searchQuery: String,
+    totalApps: Int,
     onBackClick: () -> Unit,
     onPerAppProxyChanged: (Boolean) -> Unit,
     onBypassAppsChanged: (Boolean) -> Unit,
@@ -255,9 +258,30 @@ fun PerAppProxyScreen(
                     }
                 }
             }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.per_app_stats_title, blacklist.size, totalApps),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(
+                        if (bypassApps) R.string.per_app_stats_bypass else R.string.per_app_stats_proxy
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 6.dp)
                     .height(2.dp)
                     .background(BrandGradientBrush)
             )

@@ -20,6 +20,10 @@ class AboutViewModel(application: Application) : BaseViewModel(application) {
         Utils.openUri(context, AppConfig.APP_URL)
     }
 
+    fun openUpstreamUrl(context: Context) {
+        Utils.openUri(context, AppConfig.UPSTREAM_URL)
+    }
+
     fun openIssuesUrl(context: Context) {
         Utils.openUri(context, AppConfig.APP_ISSUES_URL)
     }

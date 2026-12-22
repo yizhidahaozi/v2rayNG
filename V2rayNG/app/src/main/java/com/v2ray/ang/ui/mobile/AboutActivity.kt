@@ -89,6 +89,11 @@ fun AboutScreen(
                 onClick = { viewModel.openSourceCodeUrl(context) }
             )
             SettingsMenuItem(
+                icon = painterResource(R.drawable.ic_github_24dp),
+                title = stringResource(R.string.title_upstream_project),
+                onClick = { viewModel.openUpstreamUrl(context) }
+            )
+            SettingsMenuItem(
                 icon = painterResource(R.drawable.license_24px),
                 title = stringResource(R.string.title_oss_license),
                 onClick = { showOssDialog = true }
@@ -115,7 +120,8 @@ fun AboutScreen(
             )
             VersionInfoBlock(
                 versionText = viewModel.versionText,
-                appIdText = viewModel.appIdText
+                appIdText = viewModel.appIdText,
+                footerText = stringResource(R.string.upstream_credit)
             )
             NavigationBarsSpacer()
         }

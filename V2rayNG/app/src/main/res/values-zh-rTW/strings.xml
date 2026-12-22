@@ -607,4 +607,10 @@
     <string name="toast_bypass_apps_selected">已智慧選取 %1$d 個直連應用，其餘應用將走代理</string>
     <string name="drawer_lan_sharing">區域網路共享</string>
     <string name="drawer_lan_sharing_address">本機位址 %1$s</string>
+    <string name="title_upstream_project">上游專案 · 2dust/v2rayNG</string>
+    <string name="upstream_credit">基於 2dust/v2rayNG 修改，感謝上游作者 2dust 及所有貢獻者</string>
+    <string name="upstream_credit_short">基於 2dust/v2rayNG</string>
+    <string name="per_app_stats_title">已選 %1$d / 共 %2$d 個應用</string>
+    <string name="per_app_stats_proxy">代理模式：選中的應用走代理，其餘直連</string>
+    <string name="per_app_stats_bypass">繞行模式：選中的應用直連，其餘走代理</string>
 </resources>

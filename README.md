@@ -2,6 +2,11 @@
 
 A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
 
+> **上游作者 / Upstream author**
+> 本项目 Fork 自 [2dust/v2rayNG](https://github.com/2dust/v2rayNG)，原作者为 **2dust** 及其贡献者。
+> 感谢上游项目及 Xray-core、v2fly、AndroidLibXrayLite 等开源项目。
+> This project is a fork of [2dust/v2rayNG](https://github.com/2dust/v2rayNG); credit to the original author **2dust** and all contributors.
+
 [![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
 [![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
