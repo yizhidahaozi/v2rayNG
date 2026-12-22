@@ -28,8 +28,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,14 +41,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import com.v2ray.ang.ui.mobile.compose.BrandCyan
 import com.v2ray.ang.ui.mobile.compose.BrandGlow
 import com.v2ray.ang.ui.mobile.compose.BrandGradientBrush
@@ -89,6 +99,8 @@ internal val drawerItems = primaryDrawerItems + secondaryDrawerItems
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var lanSharing by rememberMmkvBool(AppConfig.PREF_PROXY_SHARING, false)
 
     ModalDrawerSheet(
         drawerState = drawerState,
@@ -114,6 +126,21 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                 DrawerSectionLabel(R.string.drawer_section_main)
                 primaryDrawerItems.forEach { item ->
                     DrawerNavItem(item, onClick = { onNavigate(item) })
+                    if (item == MainDestination.PerAppProxy) {
+                        DrawerLanSharingItem(
+                            checked = lanSharing,
+                            onCheckedChange = { newValue ->
+                                lanSharing = newValue
+                                if (newValue) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(R.string.toast_warning_pref_proxysharing_short),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        )
+                    }
                 }
 
                 DrawerSectionDivider()
@@ -303,6 +330,91 @@ private fun DrawerNavItem(item: MainDestination, onClick: () -> Unit) {
             modifier = Modifier
                 .size(16.dp)
                 .graphicsLayer { rotationZ = 180f }
+        )
+    }
+}
+
+private fun localLanAddress(): String? {
+    return try {
+        val ifaces = NetworkInterface.getNetworkInterfaces() ?: return null
+        for (nif in ifaces) {
+            if (!nif.isUp || nif.isLoopback) continue
+            for (addr in nif.inetAddresses) {
+                if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                    return addr.hostAddress
+                }
+            }
+        }
+        null
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun DrawerLanSharingItem(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val port = remember(checked) {
+        val configured = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT, "")
+        if (!configured.isNullOrBlank()) configured else AppConfig.PORT_SOCKS
+    }
+    val localAddress = remember(checked) {
+        if (checked) localLanAddress()?.let { "$it:$port" } else null
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .clip(MyShapes.Medium)
+            .background(colors.surfaceContainer)
+            .border(
+                BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+                MyShapes.Medium
+            )
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(MyShapes.Small)
+                .background(colors.primary.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_share_24dp),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.drawer_lan_sharing),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (localAddress != null) {
+                    stringResource(R.string.drawer_lan_sharing_address, localAddress)
+                } else {
+                    stringResource(R.string.title_pref_proxy_sharing_enabled)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
         )
     }
 }

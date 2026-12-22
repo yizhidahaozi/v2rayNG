@@ -184,7 +184,7 @@
     <string name="msg_downloading_content">正在下載內容</string>
     <string name="menu_item_export_proxy_app">匯出至剪貼簿</string>
     <string name="menu_item_import_proxy_app">從剪貼簿匯入</string>
-    <string name="per_app_proxy_settings">個別應用程式設定</string>
+    <string name="per_app_proxy_settings">分應用代理</string>
     <string name="per_app_proxy_settings_enable">啟用個別應用程式代理</string>
     <string name="app_picker_unknown_app">未知應用程式（無法識別 UID）</string>
 
@@ -605,4 +605,6 @@
     <string name="connection_connected_tv">已連線</string>
     <string name="toast_proxy_apps_selected">已智慧選取 %1$d 個需代理應用，國內應用已排除</string>
     <string name="toast_bypass_apps_selected">已智慧選取 %1$d 個直連應用，其餘應用將走代理</string>
+    <string name="drawer_lan_sharing">區域網路共享</string>
+    <string name="drawer_lan_sharing_address">本機位址 %1$s</string>
 </resources>

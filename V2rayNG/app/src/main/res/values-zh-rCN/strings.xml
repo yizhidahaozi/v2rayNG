@@ -184,7 +184,7 @@
     <string name="msg_downloading_content">正在下载内容</string>
     <string name="menu_item_export_proxy_app">导出至剪贴板</string>
     <string name="menu_item_import_proxy_app">从剪贴板导入</string>
-    <string name="per_app_proxy_settings">分应用设置</string>
+    <string name="per_app_proxy_settings">分应用代理</string>
     <string name="per_app_proxy_settings_enable">启用分应用</string>
     <string name="app_picker_unknown_app">未知应用（无法识别 UID）</string>
 
@@ -607,4 +607,6 @@
     <string name="drawer_section_more">更多</string>
     <string name="toast_proxy_apps_selected">已智能选中 %1$d 个需代理应用，国内应用已排除</string>
     <string name="toast_bypass_apps_selected">已智能选中 %1$d 个直连应用，其余应用将走代理</string>
+    <string name="drawer_lan_sharing">局域网共享</string>
+    <string name="drawer_lan_sharing_address">本机地址 %1$s</string>
 </resources>
