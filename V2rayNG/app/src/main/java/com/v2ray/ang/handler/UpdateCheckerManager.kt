@@ -30,24 +30,14 @@ object UpdateCheckerManager {
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
 
-        var response = HttpUtil.getUrlContent(
-            UrlContentRequest(
-                url = url,
-                timeout = 5000
-            )
-        )
+        val httpPort = SettingsManager.getHttpPort()
+        var response: String? = null
+        for (request in buildUpdateCheckRequests(url, httpPort, proxyUsername, proxyPassword)) {
+            response = HttpUtil.getUrlContent(request)
+            if (!response.isNullOrEmpty()) break
+        }
         if (response.isNullOrEmpty()) {
-            val httpPort = SettingsManager.getHttpPort()
-            response = HttpUtil.getUrlContent(
-                UrlContentRequest(
-                    url = url,
-                    timeout = 5000,
-                    httpPort = httpPort,
-                    proxyUsername = proxyUsername,
-                    proxyPassword = proxyPassword
-                )
-            )
-                ?: throw IllegalStateException("Failed to get response")
+            throw IllegalStateException("Failed to get response")
         }
 
         val latestRelease = if (includePreRelease) {
@@ -79,6 +69,38 @@ object UpdateCheckerManager {
         } else {
             CheckUpdateResult(hasUpdate = false)
         }
+    }
+
+    /**
+     * Builds fallback routes for the update check: direct GitHub API, the configured
+     * mirror (which also avoids unauthenticated api.github.com rate limits), then the
+     * same two routes through the user's HTTP proxy.
+     */
+    internal fun buildUpdateCheckRequests(
+        apiUrl: String,
+        httpPort: Int,
+        proxyUsername: String?,
+        proxyPassword: String?,
+    ): List<UrlContentRequest> {
+        val mirrorUrl = AppConfig.APP_DOWNLOAD_MIRROR + apiUrl
+        return listOf(
+            UrlContentRequest(url = apiUrl, timeout = 5000),
+            UrlContentRequest(url = mirrorUrl, timeout = 5000),
+            UrlContentRequest(
+                url = apiUrl,
+                timeout = 5000,
+                httpPort = httpPort,
+                proxyUsername = proxyUsername,
+                proxyPassword = proxyPassword
+            ),
+            UrlContentRequest(
+                url = mirrorUrl,
+                timeout = 5000,
+                httpPort = httpPort,
+                proxyUsername = proxyUsername,
+                proxyPassword = proxyPassword
+            )
+        )
     }
 
     internal fun compareVersions(version1: String, version2: String): Int {
