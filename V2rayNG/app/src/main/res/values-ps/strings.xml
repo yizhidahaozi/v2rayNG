@@ -11,7 +11,7 @@
     <string name="action_cancel">لغوه کول</string>
     <string name="migration_fail">د معلوماتو لېږد ناکام شو!</string>
     <string name="pull_down_to_refresh">مهرباني وکړئ د تازه کولو لپاره ښکته یې راکاږئ!</string>
-    <string name="notification_channel_service">MyProxy service</string>
+    <string name="notification_channel_service">د v2rayNG خدمت</string>
     <string name="notification_channel_subscription_updates">د ګډون تازه کېدل</string>
     <string name="notification_channel_connection_checks">د اتصال ازموینې</string>
     <string name="notification_action_stop_v2ray">درول</string>
@@ -266,7 +266,8 @@
     <string name="title_source_code">سرچینه کوډ</string>
     <string name="title_oss_license">د خلاصې سرچینې جوازونه</string>
     <string name="title_translators">ژباړونکي</string>
-    <string name="title_releases">Releases</string>
+    <string name="title_tg_channel">د ټلګرام چینل</string>
+    <string name="title_pref_promotion">ترویج</string>
     <string name="title_pref_auto_update_subscription">ګډونونه په اتوماتيک ډول تازه کول</string>
     <string name="summary_pref_auto_update_subscription">ستاسو ګډونونه په شالید کې په ټاکلو واټنونو کې په اتوماتيک ډول تازه کوي. د وسیلې پورې اړه لري، ښايي دا ځانګړتیا تل کار ونه کړي</string>
     <string name="title_pref_auto_update_interval">د اتوماتيک تازه کولو واټن (دقیقې؛ لږ تر لږه 15)</string>
