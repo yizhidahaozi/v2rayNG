@@ -1,6 +1,8 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
+import android.content.pm.PackageManager
+import android.os.Build
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.AppInfo
@@ -201,10 +203,20 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
             }
             val success = applyProxyAppList(
                 content = content,
-                forceGoogleApps = true
+                forceGoogleApps = true,
+                smart = true,
+                includeAssets = true
             )
             if (success) {
                 enablePerAppProxyAndRestart()
+                val count = _blacklist.value.size
+                toastSuccess(
+                    getString(
+                        if (_bypassApps.value) R.string.toast_bypass_apps_selected
+                        else R.string.toast_proxy_apps_selected,
+                        count
+                    )
+                )
             }
         }
     }
@@ -236,25 +248,50 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         toastSuccess(R.string.toast_success)
     }
 
-    private suspend fun applyProxyAppList(content: String, forceGoogleApps: Boolean): Boolean {
+    private suspend fun applyProxyAppList(
+        content: String,
+        forceGoogleApps: Boolean,
+        smart: Boolean = false,
+        includeAssets: Boolean = false
+    ): Boolean {
         val installedApps = appsAll ?: return false
 
         try {
-            val proxyAppList = if (content.isEmpty()) {
-                withContext(Dispatchers.IO) {
-                    Utils.readTextFromAssets(app, "proxy_package_name")
-                }
-            } else content
-            if (proxyAppList.isNullOrEmpty()) return false
+            val proxyAppList = withContext(Dispatchers.IO) {
+                buildString {
+                    if (includeAssets || content.isEmpty()) {
+                        append(Utils.readTextFromAssets(app, "proxy_package_name").orEmpty())
+                        append('\n')
+                    }
+                    if (content.isNotEmpty()) append(content)
+                }.trim()
+            }
+            if (proxyAppList.isEmpty()) return false
 
             val bypassApps = _bypassApps.value
-            val newBlacklist = withContext(Dispatchers.Default) {
-                AppSelection.fromProxyList(
-                    packageNames = installedApps.map { it.packageName },
-                    proxyAppList = proxyAppList,
-                    bypassApps = bypassApps,
-                    forceGoogleApps = forceGoogleApps
-                )
+            val newBlacklist = withContext(Dispatchers.IO) {
+                if (smart) {
+                    val packageManager = app.packageManager
+                    val installerCache = HashMap<String, String?>()
+                    AppSelection.smartProxySelection(
+                        apps = installedApps,
+                        proxyAppList = proxyAppList,
+                        bypassApps = bypassApps,
+                        selfPackage = app.packageName,
+                        installerOf = { packageName ->
+                            installerCache.getOrPut(packageName) {
+                                queryInstaller(packageManager, packageName)
+                            }
+                        }
+                    )
+                } else {
+                    AppSelection.fromProxyList(
+                        packageNames = installedApps.map { it.packageName },
+                        proxyAppList = proxyAppList,
+                        bypassApps = bypassApps,
+                        forceGoogleApps = forceGoogleApps
+                    )
+                }
             }
             replaceBlacklist(newBlacklist)
         } catch (e: CancellationException) {
@@ -264,6 +301,19 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
             return false
         }
         return true
+    }
+
+    private fun queryInstaller(packageManager: PackageManager, packageName: String): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                packageManager.getInstallSourceInfo(packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getInstallerPackageName(packageName)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun enablePerAppProxyAndRestart() {

@@ -56,7 +56,7 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
                 modifier = Modifier
                     .size(24.dp)
                     .rotate(if (expanded) 180f else 0f),
-                tint = MaterialTheme.colorScheme.secondary
+                tint = MaterialTheme.colorScheme.primary
             )
         }
     }

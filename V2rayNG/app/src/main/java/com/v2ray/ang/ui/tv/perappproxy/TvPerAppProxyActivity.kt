@@ -74,7 +74,7 @@ class TvPerAppProxyActivity : BaseComponentActivity() {
         var restoreInfoFocus by remember { mutableStateOf(false) }
 
         TvAppSelectionScreen(
-            title = stringResource(R.string.per_app_proxy_settings),
+            title = stringResource(R.string.title_pref_per_app_proxy),
             apps = apps,
             loading = loading,
             selection = selection,

@@ -2,41 +2,61 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.AppDivider
-import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
+import com.v2ray.ang.ui.mobile.compose.BrandCyan
+import com.v2ray.ang.ui.mobile.compose.BrandGlow
+import com.v2ray.ang.ui.mobile.compose.BrandGradientBrush
+import com.v2ray.ang.ui.mobile.compose.BrandHighlight
+import com.v2ray.ang.ui.mobile.compose.BrandOrange
+import com.v2ray.ang.ui.mobile.compose.MyShapes
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 
 enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
     Subscriptions(R.drawable.ic_subscriptions_24dp, R.string.title_sub_setting),
-    PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
+    PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.title_pref_per_app_proxy),
     Routing(R.drawable.ic_routing_24dp, R.string.routing_settings_title),
     UserAssets(R.drawable.ic_file_24dp, R.string.title_user_asset_setting),
     Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
@@ -55,7 +75,7 @@ internal val primaryDrawerItems = listOf(
     MainDestination.Settings
 )
 
-internal val drawerItems = primaryDrawerItems + listOf(
+internal val secondaryDrawerItems = listOf(
     MainDestination.Promotion,
     MainDestination.Logcat,
     MainDestination.CheckUpdate,
@@ -63,60 +83,265 @@ internal val drawerItems = primaryDrawerItems + listOf(
     MainDestination.About
 )
 
+internal val drawerItems = primaryDrawerItems + secondaryDrawerItems
+
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val colors = MaterialTheme.colorScheme
 
     ModalDrawerSheet(
         drawerState = drawerState,
-        modifier = Modifier.fillMaxWidth(0.75f),
-        drawerContainerColor = MaterialTheme.colorScheme.surface
+        modifier = Modifier.fillMaxWidth(0.78f),
+        drawerShape = MyShapes.ExtraLarge,
+        drawerContainerColor = colors.surfaceContainerLow
     ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(drawerScrollState)
-                .verticalScrollbar(drawerScrollState)
-        ) {
-            Surface(
+        Box(Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
+                    .verticalScroll(drawerScrollState)
+                    .verticalScrollbar(drawerScrollState)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    val isDarkTheme = LocalDarkTheme.current
-                    Image(
-                        painter = painterResource(R.mipmap.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp),
-                        colorFilter = if (isDarkTheme) {
-                            ColorFilter.tint(Color.White, BlendMode.SrcIn)
-                        } else {
-                            null
-                        }
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                DrawerBrandHeader()
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(BrandGradientBrush)
+                )
+
+                Spacer(Modifier.height(12.dp))
+                DrawerSectionLabel(R.string.drawer_section_main)
+                primaryDrawerItems.forEach { item ->
+                    DrawerNavItem(item, onClick = { onNavigate(item) })
                 }
+
+                DrawerSectionDivider()
+                DrawerSectionLabel(R.string.drawer_section_more)
+                secondaryDrawerItems.forEach { item ->
+                    DrawerNavItem(item, onClick = { onNavigate(item) })
+                }
+
+                DrawerFooter()
             }
-            drawerItems.forEachIndexed { index, item ->
-                if (index == primaryDrawerItems.size) AppDivider()
-                NavigationDrawerItem(
-                    label = { Text(stringResource(item.labelRes)) },
-                    selected = false,
-                    onClick = { onNavigate(item) },
-                    icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+            // Thin luminous edge along the drawer opening.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .fillMaxHeight()
+                    .width(2.dp)
+                    .background(BrandGradientBrush)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerBrandHeader() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .background(BrandGradientBrush)
+    ) {
+        // Subtle radial highlight + diagonal grid for a refined tech texture.
+        Canvas(Modifier.matchParentSize()) {
+            val glowRadius = size.minDimension * 0.72f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        BrandHighlight.copy(alpha = 0.26f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.82f, size.height * 0.18f),
+                    radius = glowRadius
+                ),
+                center = Offset(size.width * 0.82f, size.height * 0.18f),
+                radius = glowRadius
+            )
+            val step = 44.dp.toPx()
+            for (i in -2..8) {
+                val x = i * step
+                drawLine(
+                    color = BrandHighlight.copy(alpha = 0.09f),
+                    start = Offset(x, 0f),
+                    end = Offset(x + size.height * 0.55f, size.height),
+                    strokeWidth = 1.dp.toPx()
                 )
             }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = MyShapes.Large,
+                        ambientColor = BrandGlow.copy(alpha = 0.35f),
+                        spotColor = BrandGlow.copy(alpha = 0.25f)
+                    )
+                    .clip(MyShapes.Large)
+                    .background(Color.White)
+            ) {
+                Image(
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(88.dp).padding(10.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerSectionLabel(@StringRes labelRes: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, top = 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(BrandOrange)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 0.8.sp
+        )
+    }
+}
+
+@Composable
+private fun DrawerSectionDivider() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            MaterialTheme.colorScheme.outlineVariant,
+                            BrandOrange.copy(alpha = 0.45f)
+                        )
+                    )
+                )
+        )
+    }
+}
+
+@Composable
+private fun DrawerNavItem(item: MainDestination, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .clip(MyShapes.Medium)
+            .background(colors.surfaceContainer)
+            .border(
+                BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+                MyShapes.Medium
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(MyShapes.Small)
+                .background(colors.primary.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(item.iconRes),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = stringResource(item.labelRes),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_back_24dp),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant.copy(alpha = 0.45f),
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer { rotationZ = 180f }
+        )
+    }
+}
+
+@Composable
+private fun DrawerFooter() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 20.dp),
+        shape = MyShapes.Medium,
+        color = colors.surfaceContainer,
+        border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.4f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(BrandCyan)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.primary
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "v${BuildConfig.VERSION_NAME} · ${BuildConfig.APPLICATION_ID}",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

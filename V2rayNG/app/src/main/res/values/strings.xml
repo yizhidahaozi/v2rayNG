@@ -606,4 +606,8 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <string name="drawer_section_main">SERVICES</string>
+    <string name="drawer_section_more">MORE</string>
+    <string name="toast_proxy_apps_selected">Smart selection picked %1$d apps to proxy; domestic apps were excluded</string>
+    <string name="toast_bypass_apps_selected">Smart selection picked %1$d apps to connect directly; the rest will be proxied</string>
 </resources>

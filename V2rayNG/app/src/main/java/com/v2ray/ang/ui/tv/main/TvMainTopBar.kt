@@ -229,7 +229,7 @@ internal fun TvMainTopBar(
             )
         )
         AnimatedVisibility(isLoading, enter = expandVertically(), exit = shrinkVertically()) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
         }
     }
 }

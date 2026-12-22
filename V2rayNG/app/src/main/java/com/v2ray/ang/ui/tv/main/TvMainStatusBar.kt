@@ -1,6 +1,8 @@
 package com.v2ray.ang.ui.tv.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.v2ray.ang.ui.mobile.compose.AppDivider
+import com.v2ray.ang.ui.mobile.compose.BrandGradientBrush
 
 @Composable
 internal fun MainTvStatusBar(displayText: String, testDisplayText: String) {
@@ -26,7 +28,12 @@ internal fun MainTvStatusBar(displayText: String, testDisplayText: String) {
         .joinToString(". ")
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        AppDivider()
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(BrandGradientBrush)
+        )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

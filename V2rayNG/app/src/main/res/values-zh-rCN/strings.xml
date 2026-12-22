@@ -603,4 +603,8 @@
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已连接</string>
+    <string name="drawer_section_main">核心功能</string>
+    <string name="drawer_section_more">更多</string>
+    <string name="toast_proxy_apps_selected">已智能选中 %1$d 个需代理应用，国内应用已排除</string>
+    <string name="toast_bypass_apps_selected">已智能选中 %1$d 个直连应用，其余应用将走代理</string>
 </resources>

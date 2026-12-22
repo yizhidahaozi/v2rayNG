@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.tv.main
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -35,14 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,10 +55,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.NavigationDrawerScope
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.AppDivider
-import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
+import com.v2ray.ang.ui.mobile.compose.BrandGradientBrush
+import com.v2ray.ang.ui.mobile.compose.BrandGlow
+import com.v2ray.ang.ui.mobile.compose.BrandOrange
+import com.v2ray.ang.ui.mobile.compose.MyShapes
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.component.drawerItems
@@ -172,13 +178,23 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     .fillMaxWidth()
                     .height(48.dp), contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        val isDarkTheme = LocalDarkTheme.current
-                        Image(
-                            painter = painterResource(R.mipmap.ic_launcher_foreground),
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp),
-                            colorFilter = if (isDarkTheme) ColorFilter.tint(Color.White, BlendMode.SrcIn) else null
-                        )
+                        Box(
+                            modifier = Modifier
+                                .shadow(
+                                    elevation = 3.dp,
+                                    shape = MyShapes.Small,
+                                    ambientColor = BrandGlow.copy(alpha = 0.3f),
+                                    spotColor = BrandGlow.copy(alpha = 0.2f)
+                                )
+                                .clip(MyShapes.Small)
+                                .background(Color.White)
+                        ) {
+                            Image(
+                                painter = painterResource(R.mipmap.ic_launcher_foreground),
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp).padding(4.dp)
+                            )
+                        }
                         AppBrandTitle(
                             style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                             textAlign = TextAlign.Center
@@ -198,11 +214,21 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                 }
             }
 
+            if (drawerValue == TvDrawerValue.Open) {
+                TvDrawerSectionLabel(R.string.drawer_section_main)
+            }
             drawerItems.forEachIndexed { index, item ->
                 if (index == primaryDrawerItems.size) {
-                    AppDivider(modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 4.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                            .height(2.dp)
+                            .background(BrandGradientBrush)
+                    )
+                    if (drawerValue == TvDrawerValue.Open) {
+                        TvDrawerSectionLabel(R.string.drawer_section_more)
+                    }
                 }
                 TvListItem(
                     selected = false,
@@ -211,15 +237,25 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                         TvText(stringResource(item.labelRes), modifier = Modifier.alpha(labelAlpha), maxLines = 1)
                     },
                     leadingContent = {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = null,
-                            tint = if (drawerValue == TvDrawerValue.Open && focusedIndex == index) {
-                                MaterialTheme.colorScheme.inverseOnSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                        val focused = drawerValue == TvDrawerValue.Open && focusedIndex == index
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(MyShapes.Small)
+                                .background(
+                                    if (focused) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                                tint = if (focused) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     },
                     scale = TvListItemScale.None,
                     modifier = Modifier
@@ -240,6 +276,31 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TvDrawerSectionLabel(@StringRes labelRes: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(BrandOrange)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 0.8.sp
+        )
     }
 }
 

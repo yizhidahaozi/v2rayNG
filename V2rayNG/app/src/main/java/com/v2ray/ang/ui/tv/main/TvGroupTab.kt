@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.GroupMapItem
+import com.v2ray.ang.ui.mobile.compose.BrandGlow
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
@@ -94,13 +95,22 @@ private fun TvGroupTabItem(
     val text = if (group.id.isEmpty()) stringResource(R.string.filter_config_all)
     else "${group.remarks} (${count})"
 
-    val indicatorColor = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+    val indicatorColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     Box(Modifier
         .widthIn(min = 56.dp)
         .drawWithContent {
             drawContent()
             val thickness = 3.dp.toPx()
             val inset = 4.dp.toPx()
+            if (selected) {
+                val glowPad = 2.dp.toPx()
+                drawRoundRect(
+                    color = BrandGlow.copy(alpha = 0.28f),
+                    topLeft = Offset(inset - glowPad, size.height - thickness - glowPad),
+                    size = Size(size.width - 2 * inset + 2 * glowPad, thickness + 2 * glowPad),
+                    cornerRadius = CornerRadius(thickness + glowPad)
+                )
+            }
             drawRoundRect(indicatorColor, Offset(inset, size.height - thickness), Size(size.width - 2 * inset, thickness), CornerRadius(thickness))
         }
         .padding(bottom = 6.dp), propagateMinConstraints = true) {

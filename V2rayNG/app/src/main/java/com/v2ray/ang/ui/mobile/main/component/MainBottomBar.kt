@@ -2,16 +2,21 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -46,7 +51,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.colorFabActive
+import com.v2ray.ang.ui.mobile.compose.BrandCyan
+import com.v2ray.ang.ui.mobile.compose.BrandGradientBrush
+import com.v2ray.ang.ui.mobile.compose.BrandGlow
+import com.v2ray.ang.ui.mobile.compose.BrandHighlight
+import com.v2ray.ang.ui.mobile.compose.BrandOrange
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
 import com.v2ray.ang.ui.mobile.main.MainAction
@@ -110,12 +119,29 @@ fun MainBottomBar(
                     .height(trackHeight)
             ) {
                 // The clipped layer is separate from the button so its shadow is never cut off.
+                // Connected state gets the brand gradient and a warm glow; idle stays neutral.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shadow(elevation = 3.dp, shape = CircleShape)
+                        .shadow(
+                            elevation = if (isRunning) 6.dp else 3.dp,
+                            shape = CircleShape,
+                            ambientColor = if (isRunning) BrandGlow.copy(alpha = 0.42f) else Color.Unspecified,
+                            spotColor = if (isRunning) BrandOrange.copy(alpha = 0.30f) else Color.Unspecified
+                        )
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .then(
+                            if (isRunning) Modifier.background(BrandGradientBrush)
+                            else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        )
+                        .border(
+                            BorderStroke(
+                                0.75.dp,
+                                if (isRunning) BrandHighlight.copy(alpha = 0.28f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            ),
+                            CircleShape
+                        )
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
@@ -124,32 +150,55 @@ fun MainBottomBar(
                             .align(Alignment.CenterStart)
                             .fillMaxWidth()
                             // Room for the button on the right; absolute so it does not flip with the language.
-                            .absolutePadding(left = 20.dp, right = KNOB_SIZE + knobInset + 8.dp),
+                            .absolutePadding(left = 18.dp, right = KNOB_SIZE + knobInset + 8.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        // At most two lines of a fixed line height, shrinking the font if needed, so a longer
-                        // message (for example a ping result in Persian) never makes the bar taller.
-                        var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
-                        Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.None
-                                )
-                            ),
-                            textAlign = TextAlign.Start,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = displayText }
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Glowing teal status LED when connected, neutral dot when idle.
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .shadow(
+                                        elevation = if (isRunning) 5.dp else 0.dp,
+                                        shape = CircleShape,
+                                        ambientColor = BrandCyan,
+                                        spotColor = BrandCyan
+                                    )
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isRunning) BrandCyan
+                                        else MaterialTheme.colorScheme.outlineVariant
+                                    )
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            // At most two lines of a fixed line height, shrinking the font if needed, so a longer
+                            // message (for example a ping result in Persian) never makes the bar taller.
+                            var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
+                            Text(
+                                text = displayText,
+                                color = if (isRunning) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = fontSizeSp.sp,
+                                    lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None
+                                    )
+                                ),
+                                textAlign = TextAlign.Start,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                onTextLayout = { layout ->
+                                    if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
+                                        fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics { contentDescription = displayText }
+                            )
+                        }
                     }
                 }
                 FloatingActionButton(
@@ -167,19 +216,28 @@ fun MainBottomBar(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
-                        .size(KNOB_SIZE),
+                        .size(KNOB_SIZE)
+                        .then(
+                            if (isRunning) Modifier.border(
+                                BorderStroke(1.dp, BrandHighlight.copy(alpha = 0.38f)),
+                                CircleShape
+                            ) else Modifier
+                        ),
                     shape = CircleShape,
-                    containerColor = if (isRunning) colorFabActive
+                    containerColor = if (isRunning) Color.Transparent
                     else if (isDarkTheme) colorFabInactiveDark
                     else colorFabInactiveLight
                 ) {
+                    if (isRunning) {
+                        Box(modifier = Modifier.matchParentSize().background(BrandGradientBrush))
+                    }
                     Icon(
                         painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
                         else painterResource(R.drawable.ic_play_24dp),
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),
-                        tint = Color.White,
+                        tint = if (isRunning) MaterialTheme.colorScheme.onPrimary else Color.White,
                         modifier = Modifier
                             .size(24.dp)
                             .graphicsLayer { rotationZ = rotationAnim.value }

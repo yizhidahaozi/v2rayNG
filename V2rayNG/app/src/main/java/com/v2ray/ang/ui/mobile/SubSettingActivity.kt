@@ -148,7 +148,7 @@ fun SubSettingScreen(
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surface
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.title_sub_update)) },
@@ -265,8 +265,8 @@ fun SubSettingScreen(
                                             },
                                             modifier = Modifier.scale(0.7f),
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                                                checkedTrackColor = MaterialTheme.colorScheme.secondary
+                                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                                checkedTrackColor = MaterialTheme.colorScheme.primary
                                             )
                                         )
                                     }

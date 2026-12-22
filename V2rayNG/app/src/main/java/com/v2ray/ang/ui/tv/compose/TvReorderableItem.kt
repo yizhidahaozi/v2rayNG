@@ -58,6 +58,6 @@ internal fun TvReorderableItem(
         ) { content() }
         if (isMoving) Box(Modifier
             .matchParentSize()
-            .border(4.dp, MaterialTheme.colorScheme.secondary, shape))
+            .border(4.dp, MaterialTheme.colorScheme.primary, shape))
     }
 }

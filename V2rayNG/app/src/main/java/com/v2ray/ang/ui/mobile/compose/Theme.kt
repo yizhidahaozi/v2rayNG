@@ -5,7 +5,10 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -17,9 +20,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.handler.AppNotificationManager
@@ -28,89 +36,136 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * My代理 brand palette: warm orange accent on a warm neutral canvas, paired with the
+ * black-on-white M launcher icon. Shadowed surface tiers give cards clear depth without
+ * relying on heavy borders.
+ */
 private val LightColor = lightColorScheme(
-    primary = Color(0xFF000000), // Black
-    onPrimary = Color(0xFFFFFFFF), // White
-    primaryContainer = Color(0xFFE0E0E0), // Light Gray
-    onPrimaryContainer = Color(0xFF000000), // Black
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFFFFFFFF), // White
-    secondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
-    tertiary = Color(0xFF009966), // Green
-    onTertiary = Color(0xFFFFFFFF), // White
-    tertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    onTertiaryContainer = Color(0xFF00201A), // Dark Teal
-    error = Color(0xFFBA1A1A), // Red
-    errorContainer = Color(0xFFFFDAD6), // Light Red
-    onError = Color(0xFFFFFFFF), // White
-    onErrorContainer = Color(0xFF410002), // Dark Red
-    background = Color(0xFFFFFFFF), // White
-    onBackground = Color(0xFF1C1B1F), // Near Black
-    surface = Color(0xFFFFFFFF), // White
-    onSurface = Color(0xFF1C1B1F), // Near Black
-    surfaceVariant = Color(0xFFE7E0EC), // Light Purple Gray
-    onSurfaceVariant = Color(0xFF49454F), // Dark Gray
-    outline = Color(0xFF79747E), // Medium Gray
-    outlineVariant = Color(0xFFCAC4D0), // Light Gray
-    inverseSurface = Color(0xFF313033), // Dark Gray
-    inverseOnSurface = Color(0xFFF4EFF4), // Very Light Gray
-    inversePrimary = Color(0xFFC0C0C0), // Silver Gray
-    scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFF000000), // Black
-    surfaceContainerLowest = Color(0xFFFFFFFF), // White
-    surfaceContainerLow = Color(0xFFF7F7F7), // Very Light Gray
-    surfaceContainer = Color(0xFFF1F1F1), // Light Gray
-    surfaceContainerHigh = Color(0xFFEBEBEB), // Light Gray
-    surfaceContainerHighest = Color(0xFFE5E5E5), // Light Gray
+    primary = Color(0xFFF97910), // Brand orange
+    onPrimary = Color(0xFF1F1200), // Deep ink for high-contrast labels on orange
+    primaryContainer = Color(0xFFFFE3CC), // Soft apricot
+    onPrimaryContainer = Color(0xFF3A1A00), // Deep brown
+    secondary = Color(0xFF24242A), // Ink black
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE9E7E3), // Warm stone
+    onSecondaryContainer = Color(0xFF1C1B1F),
+    tertiary = Color(0xFF008F73), // Status teal-green
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD4F5EC),
+    onTertiaryContainer = Color(0xFF00291A),
+    error = Color(0xFFC62828),
+    errorContainer = Color(0xFFFFE0DE),
+    onError = Color(0xFFFFFFFF),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFFAF8F5), // Warm off-white
+    onBackground = Color(0xFF1C1B1F),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF1C1B1F),
+    surfaceVariant = Color(0xFFF0ECE6),
+    onSurfaceVariant = Color(0xFF57534E),
+    outline = Color(0xFF8C857D),
+    outlineVariant = Color(0xFFDDD7CF),
+    inverseSurface = Color(0xFF2B2927),
+    inverseOnSurface = Color(0xFFF7F4F0),
+    inversePrimary = Color(0xFFFFB36B),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFFF97910),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFBF9F6),
+    surfaceContainer = Color(0xFFF5F2ED),
+    surfaceContainerHigh = Color(0xFFEFEBE5),
+    surfaceContainerHighest = Color(0xFFE8E3DC),
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
-    onPrimary = Color(0xFF303030), // Dark Gray
-    primaryContainer = Color(0xFF474747), // Gray
-    onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
-    onTertiary = Color(0xFF00382E), // Dark Teal
-    tertiaryContainer = Color(0xFF005143), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    error = Color(0xFFFFB4AB), // Light Red
-    errorContainer = Color(0xFF93000A), // Dark Red
-    onError = Color(0xFF690005), // Deep Red
-    onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
-    onBackground = Color(0xFFE6E1E5), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
-    onSurface = Color(0xFFE6E1E5), // Light Gray
-    surfaceVariant = Color(0xFF49454F), // Dark Gray
-    onSurfaceVariant = Color(0xFFCAC4D0), // Light Gray
-    outline = Color(0xFF938F99), // Grayish Purple
-    outlineVariant = Color(0xFF49454F), // Dark Gray
-    inverseSurface = Color(0xFFE6E1E5), // Light Gray
-    inverseOnSurface = Color(0xFF1C1B1F), // Near Black
-    inversePrimary = Color(0xFF000000), // Black
-    scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    primary = Color(0xFFFF9F4D), // Luminous brand orange
+    onPrimary = Color(0xFF2B1400),
+    primaryContainer = Color(0xFF7A3C00),
+    onPrimaryContainer = Color(0xFFFFE3CC),
+    secondary = Color(0xFFE4DFD9), // Warm pearl
+    onSecondary = Color(0xFF24211E),
+    secondaryContainer = Color(0xFF35322F),
+    onSecondaryContainer = Color(0xFFE4DFD9),
+    tertiary = Color(0xFF3CE0B0), // Neon teal for a tech accent
+    onTertiary = Color(0xFF00261C),
+    tertiaryContainer = Color(0xFF004C3C),
+    onTertiaryContainer = Color(0xFFC9F6E4),
+    error = Color(0xFFFFB4AB),
+    errorContainer = Color(0xFF93000A),
+    onError = Color(0xFF690005),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF101216), // Deep graphite blue-black
+    onBackground = Color(0xFFE8ECF2),
+    surface = Color(0xFF171A20),
+    onSurface = Color(0xFFE8ECF2),
+    surfaceVariant = Color(0xFF232832),
+    onSurfaceVariant = Color(0xFFBCC5D2),
+    outline = Color(0xFF8992A0),
+    outlineVariant = Color(0xFF363D4A),
+    inverseSurface = Color(0xFFE8ECF2),
+    inverseOnSurface = Color(0xFF171A20),
+    inversePrimary = Color(0xFFC25300),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFFFF9F4D),
+    surfaceContainerLowest = Color(0xFF0B0D11),
+    surfaceContainerLow = Color(0xFF13161B),
+    surfaceContainer = Color(0xFF1C2027),
+    surfaceContainerHigh = Color(0xFF252A33),
+    surfaceContainerHighest = Color(0xFF303642),
 )
 
+/** Shared corner radii so cards, dialogs, fields and buttons feel like one system. */
+object MyShapes {
+    val ExtraSmall = RoundedCornerShape(8.dp)
+    val Small = RoundedCornerShape(12.dp)
+    val Medium = RoundedCornerShape(16.dp)
+    val Large = RoundedCornerShape(22.dp)
+    val ExtraLarge = RoundedCornerShape(28.dp)
+}
+
+val MyMaterialShapes = Shapes(
+    extraSmall = MyShapes.ExtraSmall,
+    small = MyShapes.Small,
+    medium = MyShapes.Medium,
+    large = MyShapes.Large,
+    extraLarge = MyShapes.ExtraLarge,
+)
+
+private val baseTypography = Typography()
+val MyTypography = baseTypography.copy(
+    titleLarge = baseTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = baseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = baseTypography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    bodyLarge = baseTypography.bodyLarge.copy(lineHeight = 24.sp),
+)
+
+val BrandOrange = Color(0xFFF97910)
+val BrandOrangeDeep = Color(0xFFE85D04)
+val BrandOrangeLight = Color(0xFFFFA54D)
+val BrandCyan = Color(0xFF3CE0B0) // Tech accent paired with the brand orange
+val BrandGlow = Color(0xFFFF8A2B) // Soft outer glow for active states
+val BrandHighlight = Color(0xFFFFFFFF) // Specular edge highlight
+
+private val BrandGradientLight = listOf(Color(0xFFFFA54D), BrandOrange, BrandOrangeDeep)
+private val BrandGradientDark = listOf(Color(0xFFFFB870), Color(0xFFFF9F4D), BrandOrangeDeep)
+
+/** Brand gradient used by the connection bar, drawer header and TV focus accents. */
+val BrandGradient: List<Color>
+    @Composable get() = if (LocalDarkTheme.current) BrandGradientDark else BrandGradientLight
+
+val BrandGradientBrush: Brush
+    @Composable get() = Brush.horizontalGradient(BrandGradient)
+
 // Semantic Colors
-val colorPing = Color(0xFF009966) // Green
-val colorPingRed = Color(0xFFFF0099) // Pink Red
-val colorConfigType = Color(0xFFf97910) // Orange
-val colorFabActive = Color(0xFFf97910) // Orange
-val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
-val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
-val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
-val dividerColorDark = Color(0xFF424242) // Dark Gray
+val colorPing = Color(0xFF00A878) // Status green
+val colorPingRed = Color(0xFFFF4D8D) // Vivid pink red
+val colorConfigType = BrandOrange // Protocol tag
+val colorFabActive = BrandOrange // Connect button
+val colorFabInactiveLight = Color(0xFFD9D4CE) // Warm stone
+val colorFabInactiveDark = Color(0xFF3A4250) // Slate gray
+val dividerColorLight = Color(0xFFE5DFD8) // Warm light divider
+val dividerColorDark = Color(0xFF2E3540) // Slate dark divider
 
 object ThemeManager {
     private val _themeMode = MutableStateFlow(
@@ -118,8 +173,9 @@ object ThemeManager {
     )
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
+    // Brand palette is the default for a cohesive look; Material You remains opt-in in settings.
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
@@ -137,7 +193,7 @@ object ThemeManager {
         _themeMode.value =
             MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
         _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 
@@ -185,7 +241,9 @@ fun AppTheme(
         LocalAppNotification provides AppNotificationManager
     ) {
         MaterialTheme(
-            colorScheme = colorScheme
+            colorScheme = colorScheme,
+            shapes = MyMaterialShapes,
+            typography = MyTypography
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AppNotificationBridge()
