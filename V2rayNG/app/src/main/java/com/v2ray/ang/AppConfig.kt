@@ -150,6 +150,11 @@ object AppConfig {
         "https://ghfast.top/",
         "https://ghproxy.net/"
     )
+    /** Built-in subscription: 50 WireGuard nodes from yizhidahaozi/vless, refreshed daily upstream. */
+    const val PREF_BUILTIN_SUBSCRIPTION_ADDED = "pref_builtin_subscription_added"
+    const val BUILTIN_SUBSCRIPTION_ID = "builtin_vless_wg"
+    const val BUILTIN_SUBSCRIPTION_URL =
+        "https://gh-proxy.com/$GITHUB_RAW_URL/yizhidahaozi/vless/main/sub/v2rayng-wg.txt"
     const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
     const val TG_CHANNEL_URL = "https://t.me/github_2dust"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"

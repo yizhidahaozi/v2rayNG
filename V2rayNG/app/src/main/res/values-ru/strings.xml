@@ -609,4 +609,5 @@
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
+    <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
 </resources>

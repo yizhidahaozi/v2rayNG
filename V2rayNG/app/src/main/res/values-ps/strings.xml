@@ -515,4 +515,5 @@
     <string name="action_more">نور</string>
     <string name="action_clear">پاکول</string>
     <string name="connection_connected_tv">وصل دی</string>
+    <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
 </resources>

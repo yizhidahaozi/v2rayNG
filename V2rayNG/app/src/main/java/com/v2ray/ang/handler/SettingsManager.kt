@@ -11,6 +11,7 @@ import com.v2ray.ang.AppConfig.GEOIP_PRIVATE
 import com.v2ray.ang.AppConfig.GEOSITE_PRIVATE
 import com.v2ray.ang.AppConfig.TAG_DIRECT
 import com.v2ray.ang.AppConfig.VPN
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileEntry
 import com.v2ray.ang.dto.entities.RulesetItem
@@ -42,6 +43,35 @@ object SettingsManager {
         migrateServerListToSubscriptions()
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
+        ensureBuiltinSubscription(context.getString(R.string.builtin_subscription_name))
+    }
+
+    /**
+     * Inject the built-in vless WireGuard subscription once on first launch.
+     * Uses a stable GUID and a one-time flag so removing it later is respected.
+     */
+    internal fun ensureBuiltinSubscription(displayName: String) {
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_BUILTIN_SUBSCRIPTION_ADDED)) return
+        MmkvManager.encodeSettings(AppConfig.PREF_BUILTIN_SUBSCRIPTION_ADDED, true)
+
+        val existing = MmkvManager.decodeSubscriptions()
+        if (existing.any {
+                it.guid == AppConfig.BUILTIN_SUBSCRIPTION_ID ||
+                    it.subscription.url == AppConfig.BUILTIN_SUBSCRIPTION_URL
+            }
+        ) {
+            return
+        }
+
+        MmkvManager.encodeSubscription(
+            AppConfig.BUILTIN_SUBSCRIPTION_ID,
+            SubscriptionItem(
+                remarks = displayName,
+                url = AppConfig.BUILTIN_SUBSCRIPTION_URL,
+                autoUpdate = true,
+                updateInterval = 1440
+            )
+        )
     }
 
     /**

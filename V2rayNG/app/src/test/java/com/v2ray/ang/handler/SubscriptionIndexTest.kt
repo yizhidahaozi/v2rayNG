@@ -3,15 +3,18 @@ package com.v2ray.ang.handler
 import android.text.TextUtils
 import android.util.Log
 import com.tencent.mmkv.MMKV
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.util.JsonUtil
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.MockMakers
 import org.mockito.Mockito
 import org.mockito.Mockito.mockStatic
@@ -26,14 +29,28 @@ class SubscriptionIndexTest {
     private val mainValues = mutableMapOf<String, String>()
     private val subValues = mutableMapOf<String, String>()
     private val profileValues = mutableMapOf<String, String>()
+    private val settingsValues = mutableMapOf<String, String>()
 
     @BeforeEach
     fun prepareStorage() {
-        for ((storage, values) in listOf(main to mainValues, subs to subValues, profiles to profileValues)) {
+        settingsValues.clear()
+        for ((storage, values) in listOf(
+            main to mainValues,
+            subs to subValues,
+            profiles to profileValues,
+            settings to settingsValues
+        )) {
             reset(storage)
             whenever(storage.decodeString(any())).thenAnswer { values[it.getArgument<String>(0)] }
             whenever(storage.encode(any<String>(), any<String>())).thenAnswer {
                 values[it.getArgument(0)] = it.getArgument(1)
+                true
+            }
+            whenever(storage.decodeBool(any<String>(), anyBoolean())).thenAnswer {
+                values[it.getArgument<String>(0)] == "true"
+            }
+            whenever(storage.encode(any<String>(), any<Boolean>())).thenAnswer {
+                values[it.getArgument(0)] = it.getArgument<Boolean>(1).toString()
                 true
             }
             whenever(storage.allKeys()).thenAnswer { values.keys.toTypedArray() }
@@ -124,6 +141,47 @@ class SubscriptionIndexTest {
         assertEquals("""["$imported"]""", mainValues["SUB_SERVERS_a"])
         assertEquals(imported, mainValues["SELECTED_SERVER"])
         verify(profiles).removeValuesForKeys(arrayOf("p1", "p2"))
+    }
+
+    @Test
+    fun builtinSubscriptionIsInjectedOnce() {
+        SettingsManager.ensureBuiltinSubscription("vless Warp (WireGuard)")
+
+        val rows = MmkvManager.decodeSubscriptions()
+        assertEquals(1, rows.size)
+        val item = rows.single()
+        assertEquals(AppConfig.BUILTIN_SUBSCRIPTION_ID, item.guid)
+        assertEquals("vless Warp (WireGuard)", item.subscription.remarks)
+        assertEquals(AppConfig.BUILTIN_SUBSCRIPTION_URL, item.subscription.url)
+        assertTrue(item.subscription.autoUpdate)
+        assertEquals(1440L, item.subscription.updateInterval)
+        assertTrue(MmkvManager.decodeSettingsBool(AppConfig.PREF_BUILTIN_SUBSCRIPTION_ADDED))
+
+        SettingsManager.ensureBuiltinSubscription("vless Warp (WireGuard)")
+        assertEquals(1, MmkvManager.decodeSubscriptions().size)
+    }
+
+    @Test
+    fun builtinSubscriptionDoesNotReviveAfterUserRemoval() {
+        SettingsManager.ensureBuiltinSubscription("vless Warp (WireGuard)")
+        subValues.remove(AppConfig.BUILTIN_SUBSCRIPTION_ID)
+        mainValues["SUB_IDS"] = "[]"
+
+        SettingsManager.ensureBuiltinSubscription("vless Warp (WireGuard)")
+
+        assertTrue(MmkvManager.decodeSubscriptions().isEmpty())
+    }
+
+    @Test
+    fun builtinSubscriptionSkipsWhenSameUrlAlreadyExists() {
+        mainValues["SUB_IDS"] = """["custom"]"""
+        subValues["custom"] = JsonUtil.toJson(
+            SubscriptionItem(remarks = "Mine", url = AppConfig.BUILTIN_SUBSCRIPTION_URL)
+        )
+
+        SettingsManager.ensureBuiltinSubscription("vless Warp (WireGuard)")
+
+        assertEquals(listOf("custom"), MmkvManager.decodeSubscriptions().map { it.guid })
     }
 
     private fun storeGroup(key: String, subscriptionId: String) {

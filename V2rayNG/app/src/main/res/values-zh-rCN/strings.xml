@@ -630,4 +630,5 @@
     <string name="update_cancel_download">取消下载</string>
     <string name="update_open_browser">用浏览器打开</string>
     <string name="update_apk_invalid">安装包校验失败（签名或包名与当前应用不一致）</string>
+    <string name="builtin_subscription_name">vless Warp（WireGuard）</string>
 </resources>

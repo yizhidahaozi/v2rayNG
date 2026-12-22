@@ -633,4 +633,5 @@
     <string name="update_cancel_download">Cancel download</string>
     <string name="update_open_browser">Open in browser</string>
     <string name="update_apk_invalid">Update package verification failed (signature or package name mismatch)</string>
+    <string name="builtin_subscription_name">vless Warp (WireGuard)</string>
 </resources>
