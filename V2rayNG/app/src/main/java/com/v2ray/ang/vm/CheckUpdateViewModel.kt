@@ -57,6 +57,21 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         }
     }
 
+    /** Silent check used on app launch; never toasts, only shows the dialog when an update exists. */
+    fun autoCheckForUpdates() {
+        viewModelScope.launch {
+            try {
+                val result = UpdateCheckerManager.checkForUpdate(false)
+                if (result.hasUpdate) {
+                    _updateResult.value = result
+                    _showUpdateDialog.value = true
+                }
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Auto update check failed", e)
+            }
+        }
+    }
+
     fun dismissUpdateDialog() {
         _showUpdateDialog.value = false
     }
