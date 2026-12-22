@@ -615,4 +615,5 @@
     <string name="per_app_stats_title">已选 %1$d / 共 %2$d 个应用</string>
     <string name="per_app_stats_proxy">代理模式：选中的应用走代理，其余直连</string>
     <string name="per_app_stats_bypass">绕行模式：选中的应用直连，其余走代理</string>
+    <string name="drawer_lan_address_copied">局域网地址已复制</string>
 </resources>

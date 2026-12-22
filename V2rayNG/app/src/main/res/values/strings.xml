@@ -618,4 +618,5 @@
     <string name="per_app_stats_title">Selected %1$d / %2$d apps</string>
     <string name="per_app_stats_proxy">Proxy mode: selected apps use proxy, others connect directly</string>
     <string name="per_app_stats_bypass">Bypass mode: selected apps connect directly, others use proxy</string>
+    <string name="drawer_lan_address_copied">LAN address copied</string>
 </resources>

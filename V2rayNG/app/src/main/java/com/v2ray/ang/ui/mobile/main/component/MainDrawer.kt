@@ -362,7 +362,7 @@ private fun DrawerLanSharingItem(checked: Boolean, onCheckedChange: (Boolean) ->
     val localAddress = remember(checked) {
         if (checked) localLanAddress()?.let { "$it:$port" } else null
     }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp)
@@ -372,50 +372,73 @@ private fun DrawerLanSharingItem(checked: Boolean, onCheckedChange: (Boolean) ->
                 BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.4f)),
                 MyShapes.Medium
             )
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(36.dp)
-                .clip(MyShapes.Small)
-                .background(colors.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .clickable { onCheckedChange(!checked) }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_share_24dp),
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(20.dp)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(MyShapes.Small)
+                    .background(colors.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_share_24dp),
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.drawer_lan_sharing),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (localAddress == null) {
+                    Text(
+                        text = stringResource(R.string.title_pref_proxy_sharing_enabled),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        if (localAddress != null) {
             Text(
-                text = stringResource(R.string.drawer_lan_sharing),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (localAddress != null) {
-                    stringResource(R.string.drawer_lan_sharing_address, localAddress)
-                } else {
-                    stringResource(R.string.title_pref_proxy_sharing_enabled)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = stringResource(R.string.drawer_lan_sharing_address, localAddress),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.primary,
+                maxLines = 2,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("LAN address", localAddress))
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.drawer_lan_address_copied),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .padding(start = 58.dp, end = 12.dp, top = 2.dp, bottom = 10.dp)
             )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }
 
