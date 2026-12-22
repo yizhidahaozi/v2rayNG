@@ -75,7 +75,7 @@ private enum class AboutAction(val title: Int, val icon: Int) {
     Licenses(R.string.title_oss_license, R.drawable.license_24px),
     Translators(R.string.title_translators, R.drawable.ic_translate_24dp),
     Feedback(R.string.title_pref_feedback, R.drawable.ic_feedback_24dp),
-    Telegram(R.string.title_tg_channel, R.drawable.ic_telegram_24dp),
+    Releases(R.string.title_releases, R.drawable.ic_check_update_24dp),
     Privacy(R.string.title_privacy_policy, R.drawable.ic_privacy_24dp)
 }
 
@@ -115,7 +115,7 @@ private fun TvAboutScreen(viewModel: AboutViewModel, onBack: () -> Unit, onTrans
                             AboutAction.Licenses -> showLicenses = true
                             AboutAction.Translators -> onTranslators()
                             AboutAction.Feedback -> viewModel.openIssuesUrl(context)
-                            AboutAction.Telegram -> viewModel.openTelegramChannelUrl(context)
+                            AboutAction.Releases -> viewModel.openReleasesUrl(context)
                             AboutAction.Privacy -> viewModel.openPrivacyPolicyUrl(context)
                         }
                     }.padding(16.dp),

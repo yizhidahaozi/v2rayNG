@@ -15,7 +15,7 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -66,12 +66,40 @@ jobs:
           check_grep "CI advertises the download mirror" \
             "DOWNLOAD_MIRROR: 'https://gh-proxy.com/'" "$BUILD"
 
-          # app_name is translatable=false but duplicated in every locale resource.
+          check_absent "Upstream obfuscated promotion URL removed" \
+            "APP_PROMOTION_URL" "$APP_CONFIG"
+          check_grep "About entry points to this fork's releases" \
+            'const val APP_RELEASES_URL = "$APP_URL/releases"' "$APP_CONFIG"
+          check_absent "Upstream Telegram channel removed from AppConfig" \
+            "https://t.me/github_2dust" "$APP_CONFIG"
+          check_absent "Promotion destination removed from drawer" \
+            "MainDestination.Promotion" \
+            "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainDrawer.kt"
+
+          # app_name and notification channel name are duplicated in every locale resource.
           if grep -rh 'name="app_name"' V2rayNG/app/src/main/res/values*/strings.xml \
               | grep -qF '>v2rayNG</string>'; then
             bad "Every locale declares app_name as My代理"
           else
             ok "Every locale declares app_name as My代理"
+          fi
+          if grep -rh 'name="notification_channel_service"' V2rayNG/app/src/main/res/values*/strings.xml \
+              | grep -qF '>v2rayNG'; then
+            bad "Every locale uses MyProxy notification channel name"
+          else
+            ok "Every locale uses MyProxy notification channel name"
+          fi
+          if grep -rqE 'name="(title_pref_promotion|title_tg_channel)"' \
+              V2rayNG/app/src/main/res/values*/strings.xml; then
+            bad "Upstream promotion and Telegram label strings removed"
+          else
+            ok "Upstream promotion and Telegram label strings removed"
+          fi
+          if grep -qF 'My代理' fastlane/metadata/android/en-US/title.txt \
+              && ! grep -qF 't.me/github_2dust' fastlane/metadata/android/en-US/full_description.txt; then
+            ok "Fastlane metadata uses fork branding and releases"
+          else
+            bad "Fastlane metadata uses fork branding and releases"
           fi
 
           if [ "$fail" -ne 0 ]; then

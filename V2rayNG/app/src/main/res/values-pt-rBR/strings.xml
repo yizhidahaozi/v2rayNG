@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Puxe para baixo para atualizar!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Serviço do v2rayNG</string>
+    <string name="notification_channel_service">MyProxy service</string>
     <string name="notification_channel_subscription_updates">Atualizações de assinaturas</string>
     <string name="notification_channel_connection_checks">Verificações de conexão</string>
     <string name="notification_action_stop_v2ray">Parar</string>
@@ -317,9 +317,8 @@
     <string name="title_source_code">Código-fonte</string>
     <string name="title_oss_license">Licenças de código aberto</string>
     <string name="title_translators">Tradutores</string>
-    <string name="title_tg_channel">Canal do Telegram</string>
+    <string name="title_releases">Releases</string>
 
-    <string name="title_pref_promotion">Promoção</string>
 
     <string name="title_pref_auto_update_subscription">Atualizar assinaturas automaticamente</string>
     <string name="summary_pref_auto_update_subscription">Atualiza suas assinaturas automaticamente em intervalos definidos em segundo plano. Dependendo do dispositivo, este recurso pode nem sempre funcionar</string>

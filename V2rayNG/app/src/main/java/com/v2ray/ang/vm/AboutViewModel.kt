@@ -28,8 +28,9 @@ class AboutViewModel(application: Application) : BaseViewModel(application) {
         Utils.openUri(context, AppConfig.APP_ISSUES_URL)
     }
 
-    fun openTelegramChannelUrl(context: Context) {
-        Utils.openUri(context, AppConfig.TG_CHANNEL_URL)
+    /** Releases page for this fork (the upstream guide calls this entry the Telegram channel). */
+    fun openReleasesUrl(context: Context) {
+        Utils.openUri(context, AppConfig.APP_RELEASES_URL)
     }
 
     fun openPrivacyPolicyUrl(context: Context) {
