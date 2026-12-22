@@ -81,17 +81,26 @@ object UpdateCheckerManager {
         }
     }
 
-    private fun compareVersions(version1: String, version2: String): Int {
-        val v1 = version1.split(".")
-        val v2 = version2.split(".")
+    internal fun compareVersions(version1: String, version2: String): Int {
+        val (base1, suffix1) = splitVersion(version1)
+        val (base2, suffix2) = splitVersion(version2)
+        val v1 = base1.split(".")
+        val v2 = base2.split(".")
 
         for (i in 0 until maxOf(v1.size, v2.size)) {
-            // This fork's tags carry a build suffix (v2.4.7-7); keep only the leading digits.
             val num1 = if (i < v1.size) v1[i].takeWhile { it.isDigit() }.toIntOrNull() ?: 0 else 0
             val num2 = if (i < v2.size) v2[i].takeWhile { it.isDigit() }.toIntOrNull() ?: 0 else 0
             if (num1 != num2) return num1 - num2
         }
-        return 0
+        // Same base version: a build suffix (2.4.7-1) is newer than the bare base (2.4.7).
+        return suffix1.compareTo(suffix2)
+    }
+
+    private fun splitVersion(version: String): Pair<String, Int> {
+        val dash = version.indexOf('-')
+        if (dash < 0) return version to 0
+        val suffix = version.substring(dash + 1).takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+        return version.substring(0, dash) to suffix
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
