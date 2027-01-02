@@ -18,6 +18,11 @@ data class GitHubRelease(
         @SerializedName("name")
         val name: String,
         @SerializedName("browser_download_url")
-        val browserDownloadUrl: String
+        val browserDownloadUrl: String,
+        @SerializedName("size")
+        val size: Long = 0L,
+        /** GitHub's asset digest, e.g. "sha256:..."; absent in older cached API responses. */
+        @SerializedName("digest")
+        val digest: String? = null
     )
 }

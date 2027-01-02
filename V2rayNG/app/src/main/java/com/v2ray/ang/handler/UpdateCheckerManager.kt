@@ -7,6 +7,7 @@ import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.dto.GitHubRelease
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.extension.concatUrl
+import com.v2ray.ang.util.FileDigestUtil
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -58,13 +59,19 @@ object UpdateCheckerManager {
         )
 
         return@withContext if (compareVersions(latestVersion, BuildConfig.VERSION_NAME) > 0) {
-            val downloadUrl = getDownloadUrl(latestRelease, Build.SUPPORTED_ABIS[0])
+            val asset = selectDownloadAsset(
+                latestRelease,
+                Build.SUPPORTED_ABIS[0],
+                BuildConfig.APPLICATION_ID.contains("fdroid", ignoreCase = true)
+            )
             CheckUpdateResult(
                 hasUpdate = true,
                 latestVersion = latestVersion,
                 releaseNotes = latestRelease.body,
-                downloadUrl = downloadUrl,
-                isPreRelease = latestRelease.prerelease
+                downloadUrl = asset.browserDownloadUrl,
+                isPreRelease = latestRelease.prerelease,
+                apkSize = asset.size,
+                apkSha256 = FileDigestUtil.normalizeSha256(asset.digest)
             )
         } else {
             CheckUpdateResult(hasUpdate = false)
@@ -125,21 +132,26 @@ object UpdateCheckerManager {
         return version.substring(0, dash) to suffix
     }
 
-    private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        val fDroid = "fdroid"
-
+    /**
+     * Picks the release asset matching the device ABI and this build's distribution flavor.
+     * The chosen asset also carries the size and SHA-256 digest used to verify the download.
+     */
+    internal fun selectDownloadAsset(
+        release: GitHubRelease,
+        abi: String,
+        isFdroidBuild: Boolean
+    ): GitHubRelease.Asset {
         val assetsByAbi = release.assets.filter {
-            (it.name.contains(abi, true))
+            it.name.contains(abi, true)
         }
 
-        val asset = if (BuildConfig.APPLICATION_ID.contains(fDroid, ignoreCase = true)) {
-            assetsByAbi.firstOrNull { it.name.contains(fDroid) }
+        val asset = if (isFdroidBuild) {
+            assetsByAbi.firstOrNull { it.name.contains("fdroid") }
         } else {
-            assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
+            assetsByAbi.firstOrNull { !it.name.contains("fdroid") }
         }
 
-        return asset?.browserDownloadUrl
-            ?: throw IllegalStateException("No compatible APK found")
+        return asset ?: throw IllegalStateException("No compatible APK found")
     }
 
     /**

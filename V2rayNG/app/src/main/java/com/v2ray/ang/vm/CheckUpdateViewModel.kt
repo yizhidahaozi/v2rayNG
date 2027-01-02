@@ -18,16 +18,21 @@ import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.UpdateCheckerManager
 import com.v2ray.ang.handler.UpdateDownloader
+import com.v2ray.ang.util.FileDigestUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
+import java.util.Locale
 
 sealed class UpdateDownloadState {
     data object Idle : UpdateDownloadState()
@@ -142,7 +147,8 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                 // Fastest probed route first, then every other route as automatic fallback.
                 val routes = (listOf(preferred) + UpdateCheckerManager.buildCandidateUrls(directUrl)).distinct()
 
-                val version = _updateResult.value?.latestVersion ?: "latest"
+                val update = _updateResult.value
+                val version = update?.latestVersion ?: "latest"
                 val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
                 val target = File(dir, "MyProxy_${version}.apk")
                 // Remove leftovers from previous updates.
@@ -151,6 +157,7 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                 }
 
                 var lastError: Exception? = null
+                var lastInvalidApk = false
                 for ((index, url) in routes.withIndex()) {
                     _downloadState.value = UpdateDownloadState.Downloading(0f, 0L, -1L, 0L)
                     val label = UpdateCheckerManager.routeLabel(url, directUrl)
@@ -192,6 +199,7 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                         throw e
                     } catch (e: Exception) {
                         lastError = e
+                        lastInvalidApk = false
                         LogUtil.w(
                             AppConfig.TAG,
                             "Update download failed on $label" +
@@ -201,26 +209,48 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                         if (canFallback) continue else break
                     }
 
-                    if (!validateApk(appContext, file)) {
-                        file.delete()
-                        _downloadState.value = UpdateDownloadState.Failed(
-                            getApplication<Application>().getString(R.string.update_apk_invalid),
-                            apkInvalid = true
+                    // A mirror can answer 200 with an HTML error page or a truncated body, so verify the
+                    // bytes against the release asset metadata (size + SHA-256) before trusting them.
+                    val integrityError = verifyDownloadedApk(file, update)
+                    if (integrityError != null) {
+                        LogUtil.w(
+                            AppConfig.TAG,
+                            "Update package from $label rejected ($integrityError), fallback=$canFallback"
                         )
-                        return@launch
+                        file.delete()
+                        lastError = IOException(integrityError)
+                        lastInvalidApk = true
+                        if (canFallback) continue else break
+                    }
+                    if (!validateApk(appContext, file)) {
+                        LogUtil.w(
+                            AppConfig.TAG,
+                            "Update package from $label failed APK validation, fallback=$canFallback"
+                        )
+                        file.delete()
+                        lastError = null
+                        lastInvalidApk = true
+                        if (canFallback) continue else break
                     }
                     _downloadState.value = UpdateDownloadState.Ready(file)
                     return@launch
                 }
 
-                val reason = lastError?.message?.takeIf { it.isNotBlank() }
-                _downloadState.value = UpdateDownloadState.Failed(
-                    if (reason != null) {
-                        getApplication<Application>().getString(R.string.update_download_failed_reason, reason)
-                    } else {
-                        getApplication<Application>().getString(R.string.update_download_failed_generic)
-                    }
-                )
+                if (lastInvalidApk) {
+                    _downloadState.value = UpdateDownloadState.Failed(
+                        getApplication<Application>().getString(R.string.update_apk_invalid),
+                        apkInvalid = true
+                    )
+                } else {
+                    val reason = lastError?.message?.takeIf { it.isNotBlank() }
+                    _downloadState.value = UpdateDownloadState.Failed(
+                        if (reason != null) {
+                            getApplication<Application>().getString(R.string.update_download_failed_reason, reason)
+                        } else {
+                            getApplication<Application>().getString(R.string.update_download_failed_generic)
+                        }
+                    )
+                }
             } catch (e: CancellationException) {
                 _downloadState.value = UpdateDownloadState.Idle
             } catch (e: Exception) {
@@ -343,6 +373,27 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
             false
         }
     }
+
+    /**
+     * Compares the downloaded file against the release asset metadata (size and SHA-256 from the
+     * GitHub API). Returns a short mismatch description, or null when the file matches or when the
+     * metadata is unavailable (older cached API responses).
+     */
+    private suspend fun verifyDownloadedApk(file: File, update: CheckUpdateResult?): String? =
+        withContext(Dispatchers.IO) {
+            val expectedSize = update?.apkSize ?: 0L
+            if (expectedSize > 0 && file.length() != expectedSize) {
+                return@withContext "size ${file.length()} != $expectedSize"
+            }
+            val expectedSha256 = update?.apkSha256?.lowercase(Locale.US)
+            if (!expectedSha256.isNullOrEmpty()) {
+                val actual = FileDigestUtil.sha256Hex(file)
+                if (actual != expectedSha256) {
+                    return@withContext "sha256 $actual != $expectedSha256"
+                }
+            }
+            null
+        }
 
     private fun fingerprints(signatures: Array<Signature>): Set<String> {
         val digest = MessageDigest.getInstance("SHA-256")
