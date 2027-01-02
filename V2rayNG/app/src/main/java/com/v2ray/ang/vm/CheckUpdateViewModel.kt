@@ -40,7 +40,8 @@ sealed class UpdateDownloadState {
     ) : UpdateDownloadState()
 
     data class Ready(val file: File) : UpdateDownloadState()
-    data class Failed(val message: String?) : UpdateDownloadState()
+    /** [apkInvalid] marks a downloaded file that failed APK verification; the UI makes it tappable to retry. */
+    data class Failed(val message: String?, val apkInvalid: Boolean = false) : UpdateDownloadState()
 }
 
 class CheckUpdateViewModel(application: Application) : BaseViewModel(application) {
@@ -203,7 +204,8 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
                     if (!validateApk(appContext, file)) {
                         file.delete()
                         _downloadState.value = UpdateDownloadState.Failed(
-                            getApplication<Application>().getString(R.string.update_apk_invalid)
+                            getApplication<Application>().getString(R.string.update_apk_invalid),
+                            apkInvalid = true
                         )
                         return@launch
                     }

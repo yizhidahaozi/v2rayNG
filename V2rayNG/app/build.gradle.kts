@@ -7,7 +7,7 @@ plugins {
     id("com.jaredsburrows.license")
 }
 
-val appVersionName = providers.gradleProperty("APP_VERSION_NAME").getOrElse("2.4.10-2")
+val appVersionName = providers.gradleProperty("APP_VERSION_NAME").getOrElse("2.4.10-3")
 
 android {
     namespace = "com.v2ray.ang"
@@ -26,7 +26,7 @@ android {
         applicationId = "com.myproxy.ang"
         minSdk = 24
         targetSdk = 37
-        versionCode = 772
+        versionCode = 773
         versionName = appVersionName
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')

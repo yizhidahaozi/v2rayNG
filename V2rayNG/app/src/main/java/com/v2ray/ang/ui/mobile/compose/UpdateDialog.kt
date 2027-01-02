@@ -1,11 +1,13 @@
 package com.v2ray.ang.ui.mobile.compose
 
 import android.text.format.Formatter
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -83,10 +85,24 @@ fun UpdateDialog(viewModel: CheckUpdateViewModel) {
 
                 is UpdateDownloadState.Failed -> {
                     Column {
-                        Text(
-                            text = state.message ?: stringResource(R.string.update_download_failed_generic),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        val failedText = state.message ?: stringResource(R.string.update_download_failed_generic)
+                        if (state.apkInvalid) {
+                            // Verification failure prompt doubles as the retry action.
+                            Text(
+                                text = failedText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.retryDownload(context) }
+                                    .padding(vertical = 4.dp)
+                            )
+                        } else {
+                            Text(
+                                text = failedText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                         Spacer(Modifier.height(6.dp))
                         TextButton(
                             onClick = { closeDialog(); viewModel.openInBrowser(context) },
