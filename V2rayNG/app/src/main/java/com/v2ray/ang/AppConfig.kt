@@ -152,6 +152,12 @@ object AppConfig {
     const val BUILTIN_SUBSCRIPTION_ID = "builtin_vless_wg"
     /** Raw GitHub URL of the built-in subscription, without any mirror prefix. */
     const val BUILTIN_SUBSCRIPTION_RAW_PATH = "/yizhidahaozi/vless/main/sub/v2rayng-wg.txt"
+    /**
+     * Upstream copy of the built-in list. Its scheduled workflows refresh the nodes and keys
+     * several times a day; the fork above does not run scheduled workflows by default, so it is
+     * only kept as a fallback source.
+     */
+    const val BUILTIN_SUBSCRIPTION_UPSTREAM_RAW_PATH = "/NiREvil/vless/main/sub/v2rayng-wg.txt"
     /** Stored subscription URL uses the primary mirror; fallback mirrors are tried at fetch time. */
     const val BUILTIN_SUBSCRIPTION_URL =
         "https://gh-proxy.com/$GITHUB_RAW_URL/yizhidahaozi/vless/main/sub/v2rayng-wg.txt"

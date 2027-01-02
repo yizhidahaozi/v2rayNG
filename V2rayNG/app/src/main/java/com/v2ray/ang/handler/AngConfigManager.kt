@@ -620,9 +620,10 @@ object AngConfigManager {
     /**
      * Builds the ordered list of fetch URLs for a subscription.
      *
-     * The built-in subscription (identified by its stable GUID or the primary mirror URL) gets
-     * mirror fallbacks appended so a single unreachable mirror does not make the built-in nodes
-     * fail to load. Ordinary subscriptions keep their exact URL unchanged.
+     * The built-in subscription (identified by its stable GUID or the primary mirror URL) tries the
+     * upstream source first (mirrors before direct raw), then the fork copy via the stored URL and
+     * its other mirrors, so a stale fork snapshot or a single unreachable mirror does not make the
+     * built-in nodes fail to load. Ordinary subscriptions keep their exact URL unchanged.
      */
     internal fun buildSubscriptionCandidateUrls(subId: String, url: String): List<String> {
         val isBuiltin = subId == AppConfig.BUILTIN_SUBSCRIPTION_ID ||
@@ -630,16 +631,22 @@ object AngConfigManager {
         if (!isBuiltin) {
             return listOf(url)
         }
-        val rawUrl = AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_RAW_PATH
+        val upstreamRawUrl = AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_UPSTREAM_RAW_PATH
+        val forkRawUrl = AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_RAW_PATH
         val candidates = mutableListOf<String>()
-        // Direct raw URL first, then each configured mirror, then the primary mirror URL as-is.
-        if (url != rawUrl) candidates.add(rawUrl)
+        // Upstream refreshes several times a day; prefer its mirrors, then its direct raw URL.
         AppConfig.APP_DOWNLOAD_MIRRORS.forEach { mirror ->
-            val mirrored = mirror + rawUrl
+            candidates.add(mirror + upstreamRawUrl)
+        }
+        candidates.add(upstreamRawUrl)
+        // Fork snapshot as fallback: the stored mirror URL first, then the remaining fork mirrors.
+        candidates.add(url)
+        AppConfig.APP_DOWNLOAD_MIRRORS.forEach { mirror ->
+            val mirrored = mirror + forkRawUrl
             if (mirrored != url) candidates.add(mirrored)
         }
-        if (url !in candidates) candidates.add(url)
-        return candidates
+        candidates.add(forkRawUrl)
+        return candidates.distinct()
     }
 
     /**

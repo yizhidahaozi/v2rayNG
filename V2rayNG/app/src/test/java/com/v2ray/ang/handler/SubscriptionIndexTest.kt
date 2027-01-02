@@ -234,6 +234,24 @@ class SubscriptionIndexTest {
     }
 
     @Test
+    fun builtinSubscriptionPrefersFreshUpstreamSource() {
+        val candidates = AngConfigManager.buildSubscriptionCandidateUrls(
+            AppConfig.BUILTIN_SUBSCRIPTION_ID,
+            AppConfig.BUILTIN_SUBSCRIPTION_URL
+        )
+        val upstreamRaw = AppConfig.GITHUB_RAW_URL + AppConfig.BUILTIN_SUBSCRIPTION_UPSTREAM_RAW_PATH
+        assertTrue(candidates.contains(upstreamRaw))
+        assertTrue(candidates.contains(AppConfig.BUILTIN_SUBSCRIPTION_URL))
+        // The upstream source (and its mirrors) is tried before the stored fork URL.
+        assertTrue(candidates.indexOf(upstreamRaw) < candidates.indexOf(AppConfig.BUILTIN_SUBSCRIPTION_URL))
+        AppConfig.APP_DOWNLOAD_MIRRORS.forEach { mirror ->
+            val mirrored = mirror + upstreamRaw
+            assertTrue(candidates.contains(mirrored))
+            assertTrue(candidates.indexOf(mirrored) < candidates.indexOf(upstreamRaw))
+        }
+    }
+
+    @Test
     fun ordinarySubscriptionKeepsExactUrlWithoutMirrors() {
         val url = "https://example.com/sub"
         val candidates = AngConfigManager.buildSubscriptionCandidateUrls("custom", url)
